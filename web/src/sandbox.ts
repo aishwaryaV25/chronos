@@ -2,7 +2,7 @@ import variant from '@jitl/quickjs-singlefile-mjs-release-sync';
 import { newQuickJSWASMModuleFromVariant, type QuickJSWASMModule } from 'quickjs-emscripten-core';
 import type { View } from './engine/chronos.js';
 
-type Answer = { bid?: unknown; ask?: unknown; size?: unknown } | null;
+type Answer = { bid?: unknown; ask?: unknown; size?: unknown; keep?: unknown } | null;
 let quickjs: Promise<QuickJSWASMModule> | undefined;
 
 // Runs a stranger's code with no page, no network, no clock and no random numbers.

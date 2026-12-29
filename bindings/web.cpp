@@ -47,11 +47,12 @@ class WebMatch {
     return o;
   }
 
-  void reply(bool has_bid, double bid, bool has_ask, double ask, int size) {
+  void reply(bool has_bid, double bid, bool has_ask, double ask, int size, int keep) {
     Reply r;
     if (has_bid) r.bid = Tick(bid);
     if (has_ask) r.ask = Tick(ask);
     r.size = size;
+    r.keep_within = keep;
     match_.reply(1, r);
   }
 

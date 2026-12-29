@@ -5,12 +5,17 @@ import { Badge } from '@/arena/Badge';
 import { signed } from '@/arena/bots';
 import { START, type Bot } from '@/bot';
 import { LESSONS } from '@/lessons';
+import { MissionList } from '@/learn/MissionList';
+import { goalText, MISSIONS } from '@/missions';
 import { playMany } from '@/runner';
 import { engine } from '@/server/engine';
 import { toHash } from '@/share';
 import { Page } from '@/site/Page';
 
-export const metadata: Metadata = { title: 'Five bots, five ideas' };
+export const metadata: Metadata = {
+  title: 'Learn by fixing bots',
+  description: 'Ten short missions, from your first spread to a bot of your own in code.',
+};
 
 /** Played once, when the site is built. */
 async function measured() {
@@ -26,10 +31,13 @@ async function measured() {
 }
 export default async function Learn() {
   return (
-    <Page title="Five bots, five ideas" lead="Each one is good at something, and each one has a weakness you can use.">
+    <Page title="Learn by fixing bots" lead="Ten short missions, from your first spread to a bot of your own in code. You need no experience.">
+      <MissionList items={MISSIONS.map((m) => ({ id: m.id, title: m.title, skill: m.skill, goal: goalText(m.goals[0], m.count) }))} />
+      <h2 className="rivals">The five bots you race against</h2>
+      <p>Each one is good at something, and each one has a weakness you can use.</p>
       {(await measured()).map((l) => (
         <section className="lesson" key={l.bot}>
-          <h2><Badge name={l.bot} /> {l.bot}</h2>
+          <h3><Badge name={l.bot} /> {l.bot}</h3>
           <div>
             <p>{l.idea}</p>
             <p><b>The catch:</b> {l.catch}</p>

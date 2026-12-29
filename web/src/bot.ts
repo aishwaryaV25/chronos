@@ -56,7 +56,8 @@ function onStep(m) {
   return {
     bid: Math.floor(centre - ${s.distance}),
     ask: Math.ceil(centre + ${s.distance}),
-    size: ${s.size},
+    size: ${s.size},${s.hold_place ? `
+    keep: 1, // hold your place in the queue` : ''}
   };
 }
 `;

@@ -27,10 +27,11 @@ async function play<T>(engine: Engine, seed: number, bot: Bot, read: (m: Match) 
       if (Date.now() > stopAt) throw new Error('Your bot is too slow for the league.');
       const view = match.view();
       const r = code!.ask(view);
-      const bid = whole(r?.bid), ask = whole(r?.ask), size = whole(r?.size) ?? 30;
+      const bid = whole(r?.bid), ask = whole(r?.ask), size = whole(r?.size) ?? 30, keep = whole(r?.keep) ?? -1;
       if (bid !== null && ask !== null && bid >= ask)
         throw new Error(`At step ${view.step} the buy price was not below the sell price.`);
-      match.reply(bid !== null, bid ?? 0, ask !== null, ask ?? 0, Math.min(60, Math.max(1, size)));
+      match.reply(bid !== null, bid ?? 0, ask !== null, ask ?? 0, Math.min(60, Math.max(1, size)),
+        Math.min(20, Math.max(-1, keep)));
     }
     return read(match);
   } finally {

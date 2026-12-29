@@ -2,6 +2,7 @@ import type { Bot } from './bot';
 import { causes } from './causes';
 import createChronos from './engine/chronos.js';
 import type { Settings } from './engine/chronos.js';
+import { mark, missionOf, type Marks } from './missions';
 import { changes, whatIf, winsNeeded, type Row } from './reruns';
 import { playMany, playMatch, playPoints } from './runner';
 import { smallest } from './smallest';
@@ -13,7 +14,8 @@ export type Ask =
   | { id: number; type: 'whatif'; seed: number; settings: Settings; events?: number[] }
   | { id: number; type: 'study'; seed: number; bot: Bot; events?: number[] }
   | { id: number; type: 'trap'; bots: Bot[]; events: number[] }
-  | { id: number; type: 'hunt'; leader: Bot; others: Bot[] };
+  | { id: number; type: 'hunt'; leader: Bot; others: Bot[] }
+  | { id: number; type: 'mark'; mission: string; bot: Bot };
 
 const engine = createChronos();
 const pause = () => new Promise((r) => setTimeout(r));
@@ -35,6 +37,18 @@ onmessage = async ({ data }: MessageEvent<Ask>) => {
       const list: (number | null)[] = [];
       for (const bot of data.bots) list.push(await playPoints(e, 0, bot, { events: data.events }).catch(() => null));
       postMessage({ id: data.id, fates: list });
+      return;
+    }
+    if (data.type === 'mark') {
+      let shown = 0, last: Marks | null = null;
+      for await (last of mark(e, missionOf(data.mission)!, data.bot)) {
+        if (performance.now() - shown < 80) continue;
+        await pause();
+        if (data.id !== newest) return;
+        shown = performance.now();
+        postMessage({ id: data.id, marks: last });
+      }
+      postMessage({ id: data.id, marks: last });
       return;
     }
     if (data.type === 'study' || data.type === 'hunt') {

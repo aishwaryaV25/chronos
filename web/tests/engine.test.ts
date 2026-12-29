@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { asCode, botKey, cleanBot, START } from '../src/bot';
+import { asCode, botKey, cleanBot, START, type Bot } from '../src/bot';
 import { causes, type Causes } from '../src/causes';
 import createChronos from '../src/engine/chronos.js';
 import { changes, whatIf, winsNeeded, type Row } from '../src/reruns';
 import { LESSONS } from '../src/lessons';
 import { cleanEvents } from '../src/market';
+import { fits, mark, missionOf, MISSIONS, type Marks } from '../src/missions';
 import { playMany, playMatch, playPoints } from '../src/runner';
 import { fromHash, toHash } from '../src/share';
 import { smallest, type SmallestState } from '../src/smallest';
@@ -138,4 +139,42 @@ test('a bot that does nothing is never caught, and never wins', async () => {
   const idle = { kind: 'code' as const, source: 'function onStep() { return null; }' };
   assert.equal(fate(await playPoints(engine, 0, idle, { events: [10, 0, 2560, 20, 1, 40] })), 'even');
   assert.equal(fate(null), 'caught');
+});
+
+const settings = (s: object): Bot => ({ kind: 'settings', settings: { ...START, ...s } });
+const markAll = async (id: string, b: Bot) => {
+  let last: Marks | null = null;
+  for await (last of mark(engine, missionOf(id)!, b)) { /* only the end counts */ }
+  return last!;
+};
+const fixed = (id: string, from: string, to: string): Bot => {
+  const { start } = missionOf(id)!;
+  assert.ok(start.kind === 'code' && start.source.includes(from));
+  return { kind: 'code', source: start.source.replace(from, to) };
+};
+/** One bot that passes each mission. */
+const ANSWERS: Record<string, Bot> = {
+  gap: settings({ distance: 2 }), holding: settings({ push: 3 }), luck: settings({ push: 4 }),
+  size: settings({ push: 3, size: 20 }), queue: settings({ push: 3, hold_place: true }),
+  flow: settings({ push: 3, follow: 2, hold_place: true }), worst: settings({ push: 5, hold_place: true }),
+  trap: settings({ push: 3, follow: 2, hold_place: true }),
+  code: fixed('code', 'm.fair; //', 'm.fair - (4 * m.position) / 100; //'),
+  beyond: fixed('beyond', '2 * m.flow', '0.2 * memory'),
+};
+for (const m of MISSIONS)
+  test(`mission "${m.title}": the first bot fails, and a better one passes`, async () => {
+    assert.ok(fits(m, m.start) && fits(m, ANSWERS[m.id]));
+    assert.equal((await markAll(m.id, m.start)).passed, false);
+    const after = await markAll(m.id, ANSWERS[m.id]);
+    assert.equal(after.passed, true, JSON.stringify(after.numbers));
+  });
+test('a mission refuses bots that change what it keeps fixed', () => {
+  assert.equal(fits(missionOf('gap')!, settings({ distance: 2, push: 1 })), false);
+  assert.equal(fits(missionOf('gap')!, { kind: 'code', source: asCode(START) }), false);
+  assert.equal(fits(missionOf('code')!, bot), false);
+});
+test('code can hold its place in the queue, like the settings', async () => {
+  const held = { ...START, push: 0, hold_place: true };
+  for (let seed = 1; seed <= 10; seed++)
+    assert.equal(await playPoints(engine, seed, { kind: 'settings', settings: held }), await playPoints(engine, seed, { kind: 'code', source: asCode(held) }));
 });

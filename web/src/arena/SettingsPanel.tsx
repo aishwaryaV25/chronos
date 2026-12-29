@@ -7,12 +7,13 @@ const SLIDERS = [
   { key: 'follow', label: 'Follow recent buying and selling', unit: '' },
   { key: 'size', label: 'Shares per order', unit: '' },
 ] as const;
-type Props = { settings: Settings; onChange: (s: Settings) => void };
-export function SettingsPanel({ settings, onChange }: Props) {
+/** `free` lists the settings a mission lets you change. Without it, all of them are there. */
+type Props = { settings: Settings; onChange: (s: Settings) => void; free?: (keyof Settings)[] };
+export function SettingsPanel({ settings, onChange, free }: Props) {
   return (
     <fieldset>
       <legend className="hidden">Your bot</legend>
-      {SLIDERS.map(({ key, label, unit }) => {
+      {SLIDERS.filter((s) => !free || free.includes(s.key)).map(({ key, label, unit }) => {
         const text = settings[key] ? `${settings[key]} ${unit}`.trim() : 'Off';
         return (
           <label key={key}>
@@ -22,11 +23,11 @@ export function SettingsPanel({ settings, onChange }: Props) {
           </label>
         );
       })}
-      <label className="check">
+      {(!free || free.includes('hold_place')) && <label className="check">
         <input type="checkbox" checked={settings.hold_place}
           onChange={(e) => onChange({ ...settings, hold_place: e.target.checked })} />
         Hold your place in the queue
-      </label>
+      </label>}
     </fieldset>
   );
 }

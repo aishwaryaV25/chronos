@@ -43,7 +43,8 @@ export interface Match {
   advance(): void;
   finish(): void;
   view(): View;
-  reply(hasBid: boolean, bid: number, hasAsk: boolean, ask: number, size: number): void;
+  /** `keep`: leave an order in its queue if its price is at most this many ticks wrong. -1 always replaces it. */
+  reply(hasBid: boolean, bid: number, hasAsk: boolean, ask: number, size: number, keep: number): void;
   points(): number;
   result(): Result;
   delete(): void;
