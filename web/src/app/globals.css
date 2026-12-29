@@ -146,6 +146,17 @@ input[type=range] { width: 100%; height: 30px; margin: 0; accent-color: var(--in
 .part u.minus { background: var(--bad); border-radius: 3px 0 0 3px; }
 .part.sum { border-top: 2px solid var(--text); font-weight: 700; }
 .why .plain { margin-top: 14px; }
+/* A market with almost nothing in it */
+.small { margin-bottom: 44px; padding-bottom: 40px; border-bottom: 1px solid var(--line); }
+.big { font-size: 20px; line-height: 1.4; }
+.tiny svg { display: block; }
+.tiny .price { fill: none; stroke: var(--text); stroke-width: 2.5; stroke-linejoin: round; }
+.tiny .stem { stroke: var(--line); stroke-width: 1.5; }
+.tiny text { font: 700 12px var(--font), sans-serif; fill: var(--desk); }
+.tiny circle { fill: var(--text); } .tiny .trader circle { fill: var(--link); }
+.tiny ol { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 4px 28px; margin: 14px 0 0; padding-left: 26px; }
+.tiny li::marker { font-weight: 700; }
+.tiny li small { display: inline-block; min-width: 64px; color: var(--soft); font-size: 14px; }
 .chip { font-weight: 500; }
 .ask { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin: 12px 0; }
 .answer { min-height: 72px; font-size: 18px; }

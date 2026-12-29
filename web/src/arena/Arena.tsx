@@ -1,9 +1,10 @@
 'use client';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { asCode, botKey, sameBot, START, type Bot } from '../bot';
-import { askWhatIf, playInWorker, type WhatIfState } from '../client';
+import { askStudy, askWhatIf, playInWorker, type WhatIfState } from '../client';
 import type { Result, Settings } from '../engine/chronos.js';
 import { fromHash } from '../share';
+import type { SmallestState } from '../smallest';
 import { Book } from './Book';
 import { NTH, signed } from './bots';
 import { call } from './call';
@@ -12,6 +13,7 @@ import { CoachPanel } from './CoachPanel';
 import { EnterDialog } from './EnterDialog';
 import { RaceChart, type Ghost } from './RaceChart';
 import { SettingsPanel } from './SettingsPanel';
+import { InSmallMarket, SmallMarket } from './SmallMarket';
 import { Standings } from './Standings';
 import { readTape } from './tape';
 import { WhatIf } from './WhatIf';
@@ -19,17 +21,19 @@ import { Why } from './Why';
 
 const CodeBot = lazy(() => import('./CodeBot'));
 const END = 600, QUICK = 230, SLOW = 45; // steps in a match, and steps per second
-type Played = { seed: number; bot: Bot; result: Result };
-export type Start = { seed: number; bot: Bot; print: string };
+type Played = { seed: number; bot: Bot; events?: number[]; result: Result };
+export type Start = { seed: number; bot: Bot; print: string; events?: number[] };
 
 export function Arena({ start, coach }: { start?: Start; coach: boolean }) {
   const [seed, setSeed] = useState(start?.seed ?? 17);
+  const [events, setEvents] = useState(start?.events); // only for a small market
   const [settings, setSettings] = useState<Settings>(start?.bot.kind === 'settings' ? start.bot.settings : START);
   const [source, setSource] = useState(start?.bot.kind === 'code' ? start.bot.source : '');
   const [mode, setMode] = useState<Bot['kind']>(start?.bot.kind ?? 'settings');
   const [played, setPlayed] = useState<Played | null>(null);
   const [ghost, setGhost] = useState<Ghost | null>(null);
   const [rows, setRows] = useState<WhatIfState | null>(null);
+  const [small, setSmall] = useState<SmallestState | null>(null);
   const [error, setError] = useState('');
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(true);
@@ -47,23 +51,26 @@ export function Arena({ start, coach }: { start?: Start; coach: boolean }) {
   const shown = hover ?? Math.round(at);
   const changed = played && !sameBot(played.bot, draft);
 
-  async function run(nextSeed: number, bot: Bot, animate = true) {
+  async function run(nextSeed: number, bot: Bot, animate = true, nextEvents?: number[]) {
     setSeed(nextSeed);
+    setEvents(nextEvents);
     setError('');
     setNote('');
     setBusy(true);
     try {
-      const result = await playInWorker(nextSeed, bot);
-      setGhost(played?.seed === nextSeed && !sameBot(played.bot, bot)
+      const result = await playInWorker(nextSeed, bot, nextEvents);
+      setGhost(played?.seed === nextSeed && String(played.events) === String(nextEvents) && !sameBot(played.bot, bot)
         ? { label: 'Your last bot', curve: played.result.curves[0], points: played.result.points[0] } : null);
-      setPlayed({ seed: nextSeed, bot, result });
+      setPlayed({ seed: nextSeed, bot, events: nextEvents, result });
       setRows(null);
+      setSmall(null);
       setHover(null);
       const still = !animate || matchMedia('(prefers-reduced-motion: reduce)').matches;
       setAt(still ? END : 0);
       setSpeed(still ? 0 : QUICK);
       if (animate) board.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
-      if (bot.kind === 'settings') askWhatIf(nextSeed, bot.settings, setRows);
+      if (bot.kind === 'settings') askWhatIf(nextSeed, bot.settings, nextEvents, setRows);
+      if (!nextEvents) askStudy(nextSeed, bot, setSmall);
       setBusy(false);
       return result;
     } catch (e) {
@@ -79,6 +86,7 @@ export function Arena({ start, coach }: { start?: Start; coach: boolean }) {
       const link = start ?? fromHash(location.hash);
       if (link) {
         setSeed(link.seed);
+        setEvents(link.events);
         setMode(link.bot.kind);
         if (link.bot.kind === 'settings') setSettings(link.bot.settings);
         else {
@@ -88,7 +96,7 @@ export function Arena({ start, coach }: { start?: Start; coach: boolean }) {
           return;
         }
       }
-      const result = await run(link?.seed ?? 17, link?.bot ?? { kind: 'settings', settings: START }, false);
+      const result = await run(link?.seed ?? 17, link?.bot ?? { kind: 'settings', settings: START }, false, link?.events);
       if (gone || !link?.print || !result) return;
       setNote(result.fingerprint === link.print ? 'Replay confirmed. Every trade matches the shared match.'
         : 'This replay is different from the shared match.');
@@ -120,7 +128,7 @@ export function Arena({ start, coach }: { start?: Start; coach: boolean }) {
     if (!played) return;
     setNote('Making a link…');
     try {
-      const { id } = await call<{ id: string }>('/api/replays', 'POST', { seed: played.seed, bot: played.bot });
+      const { id } = await call<{ id: string }>('/api/replays', 'POST', { seed: played.seed, bot: played.bot, events: played.events });
       const link = `${location.origin}/r/${id}`;
       history.replaceState(null, '', `/r/${id}`);
       await navigator.clipboard.writeText(link).then(
@@ -158,7 +166,7 @@ export function Arena({ start, coach }: { start?: Start; coach: boolean }) {
             <button onClick={playToday} disabled={busy}>Today’s market</button>
             <button onClick={share} disabled={!result}>Share</button>
             <button onClick={() => setDialog('league')} disabled={!played}>Enter the league</button>
-            {today !== null && played?.seed === today && !racing &&
+            {today !== null && played?.seed === today && !played.events && !racing &&
               <button className="go" onClick={() => setDialog('daily')}>Post today’s score</button>}
           </div>
         </header>
@@ -177,8 +185,8 @@ export function Arena({ start, coach }: { start?: Start; coach: boolean }) {
                   <CodeBot source={source} onChange={setSource} />
                 </Suspense>}
             {error && <p className="error" role="alert">{error}</p>}
-            <button className="go" onClick={() => run(seed, draft)} disabled={busy}>{busy ? 'Playing…' : 'Run match'}</button>
-            <p className="hint">{changed ? 'You changed your bot. Run the match to see what happens.' : `Market ${seed}`}</p>
+            <button className="go" onClick={() => run(seed, draft, true, events)} disabled={busy}>{busy ? 'Playing…' : 'Run match'}</button>
+            <p className="hint">{changed ? 'You changed your bot. Run the match to see what happens.' : events ? `A small market: ${events.length / 3} events from market ${seed}` : `Market ${seed}`}</p>
           </section>
 
           <section className="charts" aria-label="The match">
@@ -212,15 +220,18 @@ export function Arena({ start, coach }: { start?: Start; coach: boolean }) {
         </div>
       </main>
 
-      {played && result && (
-        <div className="desk duo">
+      {played && result && <div className="desk">
+        {played.events
+          ? <InSmallMarket events={played.events} points={result.points[0]} seed={played.seed} onBack={() => run(played.seed, draft)} />
+          : <SmallMarket state={small} seed={played.seed} onPlay={(list, from) => run(from, played.bot, true, list)} />}
+        <div className="duo">
           <div>
             <Why result={result} onWorst={() => { goTo(result.worst.step); board.current?.scrollIntoView({ behavior: 'smooth' }); }} />
-            {coach && <CoachPanel key={`${played.seed}:${botKey(played.bot)}`} seed={played.seed} bot={played.bot} />}
+            {coach && !played.events && <CoachPanel key={`${played.seed}:${botKey(played.bot)}`} seed={played.seed} bot={played.bot} />}
           </div>
           {played.bot.kind === 'settings'
             ? <WhatIf state={rows} settings={played.bot.settings}
-                onTry={(s) => { setMode('settings'); setSettings(s); run(played.seed, { kind: 'settings', settings: s }); }} />
+                onTry={(s) => { setMode('settings'); setSettings(s); run(played.seed, { kind: 'settings', settings: s }, true, played.events); }} />
             : <section>
                 <h2>Was it luck?</h2>
                 <p>One match proves very little. In the league, the server plays your code in 100 markets nobody has seen and
@@ -228,7 +239,7 @@ export function Arena({ start, coach }: { start?: Start; coach: boolean }) {
                 <button onClick={() => setDialog('league')}>Enter the league</button>
               </section>}
         </div>
-      )}
+      </div>}
       {dialog && played && <EnterDialog kind={dialog} bot={played.bot} onClose={() => setDialog(null)} />}
     </>
   );

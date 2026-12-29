@@ -2,6 +2,7 @@
 #include <emscripten/bind.h>
 #include "autopsy.hpp"
 #include "bots.hpp"
+#include "events.hpp"
 #include "luck.hpp"
 #include "exchange.hpp"
 #include "fake_disk.hpp"
@@ -11,10 +12,22 @@ constexpr double kPoints = kOne * 100;            // turns engine money into poi
 
 class WebMatch {
  public:
-  WebMatch(int seed, Settings s) : match_(seed, table(tunable(s))), seed_(seed) {}
+  WebMatch(int seed, Settings s)
+      : market_(make_market(seed)), brain_(tunable(s)), match_(market_, table(brain_)) {}
 
-  // Call this first for a bot that is moved from JavaScript, step by step.
-  void take_over() { match_ = Match(seed_, table(nullptr)); }
+  // These three change the match, so call them before it starts.
+  // A bot that is moved from JavaScript, step by step:
+  void take_over() { brain_ = nullptr; match_ = Match(market_, table(brain_)); }
+  // A market made of these events only: step, kind, value, step, kind, value...
+  void use_events(val list) {
+    const std::vector<int> n = emscripten::convertJSArrayToNumberVector<int>(list);
+    std::vector<Event> events;
+    for (std::size_t i = 0; i + 2 < n.size(); i += 3) events.push_back({n[i], n[i + 1], n[i + 2]});
+    market_ = market_from(events);
+    match_ = Match(market_, table(brain_));
+  }
+  // One seat has no orders for a while. Call this last.
+  void sit_out(int seat, int from, int to) { match_.sit_out(seat, from, to); }
 
   bool done() const { return match_.done(); }
   // Call this before playing to remember the order book at every step.
@@ -103,11 +116,19 @@ class WebMatch {
     o.set("starts", val(emscripten::typed_memory_view(starts_.size(), starts_.data())).call<val>("slice"));
     return o;
   }
+  Market market_;
+  Brain brain_;
   Match match_;
-  int seed_;
   bool taping_ = false;
   std::vector<int> orders_, starts_;
 };
+
+// Everything that happens in a market, as one flat list.
+val market_events(int seed) {
+  std::vector<int> flat;
+  for (const Event& e : events_of(make_market(seed))) flat.insert(flat.end(), {e.step, e.kind, e.value});
+  return val(emscripten::typed_memory_view(flat.size(), flat.data())).call<val>("slice");
+}
 
 // The real exchange on the pretend disk, for the "crash it yourself" page.
 class CrashDemo {
@@ -142,6 +163,8 @@ EMSCRIPTEN_BINDINGS(chronos) {
   emscripten::class_<WebMatch>("Match")
       .constructor<int, Settings>()
       .function("take_over", &WebMatch::take_over)
+      .function("use_events", &WebMatch::use_events)
+      .function("sit_out", &WebMatch::sit_out)
       .function("keep_tape", &WebMatch::keep_tape)
       .function("done", &WebMatch::done)
       .function("advance", &WebMatch::advance)
@@ -151,6 +174,7 @@ EMSCRIPTEN_BINDINGS(chronos) {
       .function("points", &WebMatch::points)
       .function("result", &WebMatch::result);
   emscripten::function("holds_up", &holds_up);
+  emscripten::function("market_events", &market_events);
   emscripten::class_<CrashDemo>("CrashDemo")
       .constructor<>()
       .function("send", &CrashDemo::send)

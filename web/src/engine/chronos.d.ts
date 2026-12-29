@@ -34,6 +34,10 @@ export type Result = {
 };
 export interface Match {
   take_over(): void;
+  /** Only these things happen: step, kind, value, step, kind, value... See market.ts. */
+  use_events(events: ArrayLike<number>): void;
+  /** This seat has no orders from step `from` until `to`. Call it last, before playing. */
+  sit_out(seat: number, from: number, to: number): void;
   keep_tape(): void;
   done(): boolean;
   advance(): void;
@@ -59,5 +63,6 @@ export interface Engine {
   Match: new (seed: number, settings: Settings) => Match;
   CrashDemo: new () => CrashDemo;
   holds_up(wins: number, n: number, changes: number): boolean;
+  market_events(seed: number): Int32Array;
 }
 export default function createChronos(): Promise<Engine>;

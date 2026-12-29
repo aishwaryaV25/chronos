@@ -11,14 +11,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const r = await getReplay((await params).id);
   if (!r) return { title: 'Match not found' };
   return {
-    title: `${NTH[r.place]} of 6 with ${signed(r.points) || 0} points in market ${r.seed}`,
+    title: `${NTH[r.place]} of 6 with ${signed(r.points) || 0} points in ${r.events ? `a market of ${r.events.length / 3} events` : `market ${r.seed}`}`,
     description: 'Watch the replay, see why it ended this way, then try to do better.',
   };
 }
 async function Shared({ params }: Props) {
   const r = await getReplay((await params).id);
   if (!r) notFound();
-  return <Arena key={r.id} coach={coachIsOn()} start={{ seed: r.seed, bot: r.bot, print: r.fingerprint }} />;
+  return <Arena key={r.id} coach={coachIsOn()} start={{ seed: r.seed, bot: r.bot, print: r.fingerprint, events: r.events ?? undefined }} />;
 }
 export default function Replay({ params }: Props) {
   return <Suspense fallback={<main className="board"><p className="wait">Opening the match…</p></main>}><Shared params={params} /></Suspense>;

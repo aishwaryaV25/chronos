@@ -1,6 +1,8 @@
 import { cleanBot, validSeed, type Bot } from './bot';
+import { cleanEvents } from './market';
 
-export type Shared = { seed: number; bot: Bot; print: string };
+/** `events` is only there for a small market made of a few events. */
+export type Shared = { seed: number; bot: Bot; print: string; events?: number[] };
 
 // The match goes after the # in the link, which browsers never send to a server.
 export function toHash(match: Shared): string {
@@ -13,9 +15,9 @@ export function fromHash(hash: string): Shared | null {
   try {
     const text = atob(hash.slice(3).replaceAll('-', '+').replaceAll('_', '/'));
     const m = JSON.parse(new TextDecoder().decode(Uint8Array.from(text, (c) => c.charCodeAt(0))));
-    const bot = cleanBot(m.bot);
-    return m.v === 1 && validSeed(m.seed) && typeof m.print === 'string' && bot
-      ? { seed: m.seed, bot, print: m.print } : null;
+    const bot = cleanBot(m.bot), events = m.events === undefined ? undefined : cleanEvents(m.events);
+    return m.v === 1 && validSeed(m.seed) && typeof m.print === 'string' && bot && events !== null
+      ? { seed: m.seed, bot, print: m.print, ...(events && { events }) } : null;
   } catch {
     return null;
   }

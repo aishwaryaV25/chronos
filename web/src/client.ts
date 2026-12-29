@@ -1,17 +1,20 @@
 import type { Bot } from './bot';
 import type { Result, Settings } from './engine/chronos.js';
 import type { Row } from './reruns';
+import type { SmallestState } from './smallest';
 
 export type WhatIfState = { rows: Row[]; total: number; needed: number };
-type Reply = { id: number; result?: Result; points?: number[]; whatif?: WhatIfState; error?: string };
+type Reply = { id: number; result?: Result; points?: number[]; whatif?: WhatIfState; small?: SmallestState; error?: string };
 
-let worker: Worker | undefined;
-let lastId = 0, lastWhatIf = 0;
+// The lab does the long studies, so a new match never has to wait for one.
+const workers: Partial<Record<'match' | 'lab', Worker>> = {};
+let lastId = 0, lastWhatIf = 0, lastStudy = 0;
 const waiting = new Map<number, (r: Reply) => void>();
 
-function send(message: Record<string, unknown>, onReply: (r: Reply) => void) {
+function send(message: Record<string, unknown>, onReply: (r: Reply) => void, where: 'match' | 'lab' = 'match') {
+  let worker = workers[where];
   if (!worker) {
-    worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
+    worker = workers[where] = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
     worker.onmessage = ({ data }: MessageEvent<Reply>) => waiting.get(data.id)?.(data);
   }
   const id = ++lastId;
@@ -29,12 +32,16 @@ const once = <T,>(message: Record<string, unknown>, pick: (r: Reply) => T | unde
     });
   });
 
-export const playInWorker = (seed: number, bot: Bot) =>
-  once({ type: 'match', seed, bot }, (r) => r.result);
+export const playInWorker = (seed: number, bot: Bot, events?: number[]) =>
+  once({ type: 'match', seed, bot, events }, (r) => r.result);
 export const playManyInWorker = (first: number, count: number, bot: Bot) =>
   once({ type: 'many', first, count, bot }, (r) => r.points);
 
-export function askWhatIf(seed: number, settings: Settings, onRows: (s: WhatIfState) => void) {
+export function askWhatIf(seed: number, settings: Settings, events: number[] | undefined, onRows: (s: WhatIfState) => void) {
   waiting.delete(lastWhatIf); // forget the older question
-  lastWhatIf = send({ type: 'whatif', seed, settings }, (r) => r.whatif && onRows(r.whatif));
+  lastWhatIf = send({ type: 'whatif', seed, settings, events }, (r) => r.whatif && onRows(r.whatif));
+}
+export function askStudy(seed: number, bot: Bot, onSmall: (s: SmallestState) => void) {
+  waiting.delete(lastStudy);
+  lastStudy = send({ type: 'study', seed, bot }, (r) => r.small && onSmall(r.small), 'lab');
 }

@@ -33,7 +33,9 @@ class Match {
   static constexpr Qty kStop = 300;               // stop adding beyond this position
 
   Match(std::uint64_t seed, std::vector<Player> players)
-      : market_(make_market(seed)), players_(std::move(players)),
+      : Match(make_market(seed), std::move(players)) {}
+  Match(Market market, std::vector<Player> players)
+      : market_(std::move(market)), players_(std::move(players)),
         states_(players_.size() + 1), mail_(kSteps + 8) {}
 
   bool done() const { return step_ == kSteps; }
@@ -67,10 +69,14 @@ class Match {
     return {market_.fair[step_], states_[seat].position, flow_,
             book_.best_bid(), book_.best_ask(), step_};
   }
+  // This seat has no orders for the answers it gives from step `from` until `to`.
+  void sit_out(int seat, int from, int to) { out_ = {seat, from, to}; }
+
   // The answer reaches the exchange after this player's delay.
   void reply(int seat, const Reply& r) {
     const int delay = players_[seat - 1].delay;
-    mail_[step_ + delay - 1].push_back({seat, delay, r});
+    const bool out = seat == out_.seat && step_ >= out_.from && step_ < out_.to;
+    mail_[step_ + delay - 1].push_back({seat, delay, out ? Reply{} : r});
   }
 
  private:
@@ -82,6 +88,7 @@ class Match {
     std::vector<std::int64_t> curve{0};
   };
   struct Message { int seat; int delay; Reply reply; };
+  struct Out { int seat = 0; int from = 0; int to = 0; };
 
   void deliver() {
     auto& box = mail_[step_];
@@ -144,4 +151,5 @@ class Match {
   Fingerprint print_;
   std::int64_t flow_ = 0;
   int step_ = 0;
+  Out out_;
 };

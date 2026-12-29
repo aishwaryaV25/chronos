@@ -3,8 +3,10 @@ import { test } from 'node:test';
 import { asCode, botKey, cleanBot, START } from '../src/bot';
 import createChronos from '../src/engine/chronos.js';
 import { changes, whatIf, winsNeeded, type Row } from '../src/reruns';
-import { playMany, playMatch } from '../src/runner';
+import { cleanEvents } from '../src/market';
+import { playMany, playMatch, playPoints } from '../src/runner';
 import { fromHash, toHash } from '../src/share';
+import { smallest, type SmallestState } from '../src/smallest';
 
 const engine = await createChronos();
 const bot = { kind: 'settings' as const, settings: START };
@@ -65,4 +67,33 @@ test('links survive a round trip, and broken ones are refused', () => {
   assert.equal(cleanBot({ kind: 'code', source: 'x'.repeat(20_001) }), null);
   assert.equal(cleanBot(null), null);
   assert.equal(botKey(cleanBot({ kind: 'settings', settings: { ...START, extra: 1 } })!), botKey(bot));
+});
+test('taking a market apart and putting it back changes nothing', async () => {
+  for (let seed = 1; seed <= 20; seed++) {
+    const a = await playMatch(engine, seed, bot), b = await playMatch(engine, 0, bot, { events: engine.market_events(seed) });
+    assert.equal(a.fingerprint, b.fingerprint);
+  }
+});
+test('the smallest market still beats the bot, and every event in it is needed', async () => {
+  for (const b of [bot, { kind: 'code' as const, source: asCode(START) }]) {
+    let last: SmallestState | undefined;
+    for await (last of smallest(engine, 17, b));
+    const { events, goal, points, total } = last!.found!;
+    assert.ok(events.length / 3 <= 12 && total > 900);
+    assert.ok(points <= -goal);
+    assert.deepEqual(cleanEvents(events), events);
+    for (let i = 0; i < events.length; i += 3) {
+      const rest = [...events.slice(0, i), ...events.slice(i + 3)];
+      assert.ok(await playPoints(engine, 0, b, { events: rest }) > -goal, `event ${i / 3} is not needed`);
+    }
+  }
+});
+test('impossible markets are refused', () => {
+  assert.deepEqual(cleanEvents([5, 0, -300, 2, 1, 30]), [2, 1, 30, 5, 0, -300]);
+  for (const bad of [[], [1, 0], [600, 0, 5], [-1, 0, 5], [1, 0, 0], [1, 0, 99_999], [1, 1, 15], [1, 2, 50], [1, 3, 10],
+    [1, 1, 10, 1, 2, 10], [1, 0, 5.5], ['1', 0, 5], null, 'x', Array(300).fill(1)]) assert.equal(cleanEvents(bad), null, String(bad));
+});
+test('real markets never do more than a small market may', () => {
+  for (let seed = 1; seed <= 2000; seed++)
+    assert.ok(cleanEvents(Array.from(engine.market_events(seed)), 1200), `market ${seed}`);
 });

@@ -24,8 +24,9 @@ export function winsNeeded(engine: Engine, tested: number): number {
   return MARKETS;
 }
 
-export function points(engine: Engine, seed: number, settings: Settings): number {
+export function points(engine: Engine, seed: number, settings: Settings, events?: number[]): number {
   const match = new engine.Match(seed, settings);
+  if (events) match.use_events(events);
   match.finish();
   const p = match.points();
   match.delete();
@@ -33,8 +34,8 @@ export function points(engine: Engine, seed: number, settings: Settings): number
 }
 
 // Hands back one finished row at a time, so the page can fill in as it goes.
-export function* whatIf(engine: Engine, seed: number, now: Settings): Generator<Row | null> {
-  const before = points(engine, seed, now);
+export function* whatIf(engine: Engine, seed: number, now: Settings, events?: number[]): Generator<Row | null> {
+  const before = points(engine, seed, now, events);
   const other: number[] = [];
   for (let i = 0; i < MARKETS; i++) other.push(points(engine, 1001 + i, now));
   yield null;
@@ -45,7 +46,7 @@ export function* whatIf(engine: Engine, seed: number, now: Settings): Generator<
     for (let i = 0; i < MARKETS; i++) if (points(engine, 1001 + i, next) > other[i]) wins++;
     yield {
       change, wins,
-      gain: points(engine, seed, next) - before,
+      gain: points(engine, seed, next, events) - before,
       holds: engine.holds_up(wins, MARKETS, list.length),
     };
   }

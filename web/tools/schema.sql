@@ -46,6 +46,7 @@ create table if not exists replays (
   curves jsonb not null,            -- thinned out, for the preview picture
   created_at timestamptz not null default now()
 );
+alter table replays add column if not exists events jsonb; -- only for a small market
 create table if not exists hits (
   key text not null,
   slot bigint not null,
