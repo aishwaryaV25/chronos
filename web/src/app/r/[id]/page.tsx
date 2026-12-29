@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 import { Arena } from '@/arena/Arena';
 import { NTH, signed } from '@/arena/bots';
+import { providers } from '@/server/auth';
 import { coachIsOn } from '@/server/coach';
 import { getReplay } from '@/server/replays';
 
@@ -18,7 +19,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 async function Shared({ params }: Props) {
   const r = await getReplay((await params).id);
   if (!r) notFound();
-  return <Arena key={r.id} coach={coachIsOn()} start={{ seed: r.seed, bot: r.bot, print: r.fingerprint, events: r.events ?? undefined }} />;
+  return <Arena key={r.id} coach={coachIsOn()} accounts={providers().length > 0} start={{ seed: r.seed, bot: r.bot, print: r.fingerprint, events: r.events ?? undefined }} />;
 }
 export default function Replay({ params }: Props) {
   return <Suspense fallback={<main className="board"><p className="wait">Opening the match…</p></main>}><Shared params={params} /></Suspense>;

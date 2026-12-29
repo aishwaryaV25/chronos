@@ -1,14 +1,16 @@
 import { createHmac, randomUUID } from 'node:crypto';
 import { cookies, headers } from 'next/headers';
 import { db } from './db';
-import { sha } from './sha';
+import { NAME } from './names';
+import { user, type User } from './session';
+import { COOKIE, ownerOf, sha } from './sha';
 
-const COOKIE = 'chronos_owner';
-
-/** The visitor's secret, hashed. There are no accounts: whoever has the cookie owns the bot. */
+/** Who owns what this visitor makes: the account, or else a secret cookie, hashed. */
 export async function owner(create: true): Promise<string>;
 export async function owner(create?: false): Promise<string | null>;
 export async function owner(create = false): Promise<string | null> {
+  const me = await user();
+  if (me) return ownerOf(me.id);
   const jar = await cookies();
   let secret = jar.get(COOKIE)?.value;
   if (!secret && create) {
@@ -19,10 +21,12 @@ export async function owner(create = false): Promise<string | null> {
   return secret ? sha(secret) : null;
 }
 
-/** Counts requests in the database. Addresses are stored only as a keyed hash. */
+/** Counts requests in the database: by account, or else by address, stored only as a keyed hash.
+    A class shares one address, so people who signed in must not share one limit. */
 export async function allowed(what: string, max: number, seconds: number, everyone = false): Promise<boolean> {
-  let who = 'everyone';
-  if (!everyone) {
+  const me = everyone ? null : await user();
+  let who = everyone ? 'everyone' : me ? ownerOf(me.id) : '';
+  if (!who) {
     const h = await headers();
     const ip = h.get('x-real-ip') ?? h.get('x-forwarded-for')?.split(',')[0] ?? 'local';
     who = createHmac('sha256', process.env.DATABASE_URL!).update(ip).digest('hex').slice(0, 24);
@@ -35,6 +39,13 @@ export async function allowed(what: string, max: number, seconds: number, everyo
 
 export class Refusal extends Error {
   constructor(message: string, readonly status = 400) { super(message); }
+}
+
+/** For everything that only makes sense with an account. */
+export async function signedIn(): Promise<User> {
+  const me = await user();
+  if (!me) throw new Refusal('Please sign in first.', 401);
+  return me;
 }
 
 /** Reads a small JSON body, and turns every failure into a plain sentence. */
@@ -57,7 +68,7 @@ export function route(work: (body: Record<string, unknown>) => Promise<unknown>)
 
 export function cleanName(x: unknown): string {
   const name = typeof x === 'string' ? x.trim().replace(/\s+/g, ' ') : '';
-  if (!/^[\p{L}\p{N}][\p{L}\p{N} ._-]{1,23}$/u.test(name))
+  if (!NAME.test(name))
     throw new Refusal('Use 2 to 24 letters or numbers for the name.');
   return name;
 }

@@ -11,6 +11,8 @@ export function toHash(match: Shared): string {
   const text = btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join(''));
   return `#m=${text.replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '')}`;
 }
+/** The address that opens a bot in the arena. */
+export const openBot = (bot: Bot) => `/${toHash({ seed: 17, bot, print: '' })}`;
 export function fromHash(hash: string): Shared | null {
   if (!hash.startsWith('#m=')) return null;
   try {

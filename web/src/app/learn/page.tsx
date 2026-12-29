@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import { cacheLife } from 'next/cache';
 import Link from 'next/link';
+import { Suspense } from 'react';
+import { KeepProgress } from '@/account/Account';
 import { Badge } from '@/arena/Badge';
 import { signed } from '@/arena/bots';
 import { START, type Bot } from '@/bot';
@@ -33,6 +35,8 @@ export default async function Learn() {
   return (
     <Page title="Learn by fixing bots" lead="Ten short missions, from your first spread to a bot of your own in code. You need no experience.">
       <MissionList items={MISSIONS.map((m) => ({ id: m.id, title: m.title, skill: m.skill, goal: goalText(m.goals[0], m.count) }))} />
+      <Suspense fallback={null}><KeepProgress /></Suspense>
+      <p>Learning with others? <Link href="/classes">Join or start a class</Link></p>
       <h2 className="rivals">The five bots you race against</h2>
       <p>Each one is good at something, and each one has a weakness you can use.</p>
       {(await measured()).map((l) => (

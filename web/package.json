@@ -12,21 +12,27 @@
     "attack": "tsx tools/attack.ts",
     "migrate": "tsx --env-file=.env.local tools/migrate.ts",
     "typecheck": "tsc --noEmit",
-    "same": "tsx tools/same.ts"
+    "same": "tsx tools/same.ts",
+    "accounts:server": "node tools/accounts-server.mjs",
+    "accounts": "tsx --env-file=.env.local tools/accounts.ts"
   },
   "dependencies": {
     "@codemirror/lang-javascript": "^6.2.5",
     "@jitl/quickjs-singlefile-mjs-release-sync": "^0.32.0",
     "@neondatabase/serverless": "^1.2.2",
     "@uiw/react-codemirror": "^4.25.19",
+    "@vercel/functions": "^4.0.9",
     "ai": "^7.1.22",
+    "better-auth": "^1.7.32",
     "next": "16.5.3",
+    "pg": "^8.23.1",
     "quickjs-emscripten-core": "^0.32.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
   "devDependencies": {
     "@types/node": "^20",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^10",

@@ -12,7 +12,7 @@
    That is why it can be tested on its own and run in a browser.
 6. Matches run in a worker, never on the page itself.
    Two thousand reruns on the page would freeze it.
-7. There are no accounts. The database (Neon) keeps only what a visitor publishes.
+7. You can play without an account. The database (Neon) keeps only what a visitor publishes.
    A secret cookie marks which bot is yours; only its hash is stored.
 8. Every shared link carries a fingerprint, so a replay can be checked.
    Without it, nobody would notice that an engine change broke old links.
@@ -41,3 +41,20 @@ Added with traps and causes:
 18. A trap needs somebody who makes money in it, not just somebody who survives.
     A bot that never trades survives everything, so surviving proves nothing.
 19. Only the 40 newest traps are played, with 3 for each visitor. Otherwise the work would grow without end.
+
+Added with missions, accounts and classes:
+
+20. A mission is graded in at least 100 markets, and its goal comes from playing all 2,520 bots the settings can make.
+    A goal chosen by feel would be too easy, impossible, or a matter of luck.
+21. A code bot can return `keep: 1` to hold its place in the queue. Without it, code would do worse than the sliders.
+22. Signing in needs Google or GitHub, so there are no passwords to lose. The users and sessions are in our own database.
+    We keep no photo, no network address and no key to anyone's Google or GitHub.
+23. Two sign-ins with the same email address are one account only if both sides have checked the address.
+    Otherwise someone could take over an account by typing in another person's address.
+24. What a guest made moves into the account at the first sign-in. The server does this inside the sign-in itself, so no page can ask for it.
+25. The browser says a mission is passed, and the server plays every market again before it believes that.
+26. Signed-in people have their own request limits. A whole class often shares one network address.
+27. Signing out clears the finished missions from the browser, because school computers are shared.
+28. Members of a class see each other's progress, and the page says so before they join. A public page is off until its owner switches it on.
+29. The database address is also the source of the secret that signs cookies, unless `BETTER_AUTH_SECRET` is set.
+    Anyone who has the address can read the sessions anyway. Changing the database password signs everyone out.

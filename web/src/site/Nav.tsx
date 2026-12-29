@@ -12,11 +12,12 @@ const List = ({ path }: { path: string }) => (
   <ul>{PAGES.map(([to, name]) => (
     <li key={to}><Link href={to} aria-current={path === to ? 'page' : undefined}>{name}</Link></li>))}</ul>
 );
-export function Nav() {
+export function Nav({ children }: { children?: React.ReactNode }) {
   return (
     <nav className="nav" aria-label="Main">
       <Link className="mark" href="/">CHRONOS</Link>
       <Suspense fallback={<List path="" />}><Links /></Suspense>
+      {children}
     </nav>
   );
 }

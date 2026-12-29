@@ -8,7 +8,7 @@ create table if not exists days (
 );
 create table if not exists bots (
   id text primary key,
-  owner text not null unique,       -- sha256 of a random cookie, never an account
+  owner text not null unique,       -- user:<id>, or sha256 of a random cookie for a visitor without an account
   name text not null,
   bot jsonb not null,
   bot_hash text not null,
@@ -69,3 +69,41 @@ create table if not exists hits (
   n integer not null,
   primary key (key, slot)
 );
+-- The tables users, sessions, accounts and verifications belong to the sign-in library.
+create table if not exists profiles (
+  user_id text primary key references users on delete cascade,
+  handle text unique,               -- the end of the public address
+  open boolean not null default false
+);
+create table if not exists passes (
+  user_id text not null references users on delete cascade,
+  mission text not null,
+  bot jsonb not null,               -- the bot that passed, checked by the server
+  created_at timestamptz not null default now(),
+  primary key (user_id, mission)
+);
+create table if not exists saved_bots (
+  id text primary key,
+  user_id text not null references users on delete cascade,
+  name text not null,
+  bot jsonb not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists saved_bots_user on saved_bots (user_id);
+create table if not exists classes (
+  id text primary key,
+  user_id text not null references users on delete cascade, -- who runs it
+  name text not null,
+  code text not null unique,
+  created_at timestamptz not null default now()
+);
+create index if not exists classes_user on classes (user_id);
+create table if not exists class_members (
+  class_id text not null references classes on delete cascade,
+  user_id text not null references users on delete cascade,
+  name text not null,
+  created_at timestamptz not null default now(),
+  primary key (class_id, user_id)
+);
+create unique index if not exists class_members_name on class_members (class_id, lower(name));
+create index if not exists class_members_user on class_members (user_id);

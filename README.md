@@ -22,6 +22,9 @@ Press **Code** in the arena, paste it, run the match, and enter it in the league
 - **What really cost you:** the match is played again without your orders in each stretch, and without each rival.
 - **Traps:** build a market of at most 12 events that beats the league leader. It counts only if another bot makes money in it.
 - Advice is tested in 200 other markets, with a strict check for luck.
+- **Learn by fixing bots:** ten missions, each tested in 100 markets or more, so luck does not pass them.
+- **Accounts are optional.** Sign in with Google or GitHub to keep missions and bots, and to get a page you can share.
+- **Classes:** a teacher shares a code and sees who finished which mission.
 - Rewind any match and see the order book, the queue and your trades at every step.
 - The server replays every league bot itself, in 100 markets that stay sealed until the day is over.
 
@@ -32,6 +35,7 @@ Press **Code** in the arena, paste it, run the match, and enter it in the league
 - 10,000 simulated power cuts must not lose a confirmed order
 - In every smallest market the tests look at, taking away any one event breaks the result
 - 15 hostile bots must all be stopped by the sandbox
+- About 50 checks with made-up people cover signing in, privacy, classes and deleting an account, including what a stranger must not be able to do
 
 ## Folders
 
@@ -55,7 +59,19 @@ npm run migrate
 npm run dev
 ```
 
-Tests: `npm test`, `npm run attack`, and `npm run lint` in `web/`.
+Tests: `npm test`, `npm run attack`, and `npm run lint` in `web/`. For accounts, start `npm run accounts:server`, then run
+`npm run accounts` in a second terminal. It uses a stand-in for Google and GitHub, and the database in `.env.local`.
+
+### Turn on accounts
+
+Without keys the site works, but nobody can sign in. Each pair of keys switches on one button:
+
+| Where to make the keys | Callback address | Variables |
+|---|---|---|
+| Google Cloud, OAuth client of type "Web application" | `https://<your site>/api/auth/callback/google` | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` |
+| GitHub, Settings, Developer settings, OAuth Apps | `https://<your site>/api/auth/callback/github` | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` |
+
+On your own computer, use a separate pair of keys and set `BETTER_AUTH_URL=http://localhost:3000`.
 
 The engine needs CMake and a C++20 compiler (Linux, Mac or WSL):
 

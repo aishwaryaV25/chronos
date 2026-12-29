@@ -26,7 +26,7 @@ const END = 600, QUICK = 230, SLOW = 45; // steps in a match, and steps per seco
 type Played = { seed: number; bot: Bot; events?: number[]; result: Result };
 export type Start = { seed: number; bot: Bot; print: string; events?: number[] };
 
-export function Arena({ start, coach }: { start?: Start; coach: boolean }) {
+export function Arena({ start, coach, accounts }: { start?: Start; coach: boolean; accounts: boolean }) {
   const [seed, setSeed] = useState(start?.seed ?? 17);
   const [events, setEvents] = useState(start?.events); // only for a small market
   const [settings, setSettings] = useState<Settings>(start?.bot.kind === 'settings' ? start.bot.settings : START);
@@ -45,7 +45,7 @@ export function Arena({ start, coach }: { start?: Start; coach: boolean }) {
   const [speed, setSpeed] = useState(0); // 0 means paused
   const [focus, setFocus] = useState<string | null>(null);
   const [today, setToday] = useState<number | null>(null);
-  const [dialog, setDialog] = useState<'league' | 'daily' | null>(null);
+  const [dialog, setDialog] = useState<'league' | 'daily' | 'save' | null>(null);
   const board = useRef<HTMLElement>(null);
 
   const draft: Bot = mode === 'code' ? { kind: 'code', source } : { kind: 'settings', settings };
@@ -177,6 +177,7 @@ export function Arena({ start, coach }: { start?: Start; coach: boolean }) {
             <button onClick={() => run((seed || 17) + 1, draft)} disabled={busy}>New market</button>
             <button onClick={playToday} disabled={busy}>Today’s market</button>
             <button onClick={share} disabled={!result}>Share</button>
+            {accounts && <button onClick={() => setDialog('save')} disabled={!played}>Save bot</button>}
             <button onClick={() => setDialog('league')} disabled={!played}>Enter the league</button>
             {today !== null && played?.seed === today && !played.events && !racing &&
               <button className="go" onClick={() => setDialog('daily')}>Post today’s score</button>}

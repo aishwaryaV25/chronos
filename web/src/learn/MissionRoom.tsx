@@ -25,7 +25,7 @@ function now({ what }: Goal, n: Numbers): string {
   return n[what] < 0 ? `−${text}` : `+${text}`;
 }
 
-export function MissionRoom({ id }: { id: string }) {
+export function MissionRoom({ id, children }: { id: string; children?: React.ReactNode }) {
   const mission = missionOf(id)!, place = MISSIONS.indexOf(mission), next = MISSIONS[place + 1];
   const passed = usePassed();
   const [bot, setBot] = useState<Bot>(mission.start);
@@ -71,6 +71,7 @@ export function MissionRoom({ id }: { id: string }) {
           {passed[id] && <b>✓ Done</b>}</p>
         <h1>{mission.title}</h1>
         {mission.story.map((p) => <p key={p} className="story">{p}</p>)}
+        {children}
       </header>
       <div className={`room ${bot.kind === 'code' ? 'wide' : ''}`}>
         <section className="ticket" aria-label="Your bot">

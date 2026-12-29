@@ -1,5 +1,8 @@
 import type { Metadata, Viewport } from 'next';
 import { Archivo } from 'next/font/google';
+import Link from 'next/link';
+import { Suspense } from 'react';
+import { Account } from '@/account/Account';
 import { Nav } from '@/site/Nav';
 import './globals.css';
 
@@ -17,10 +20,10 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={archivo.variable}>
       <body>
-        <Nav />
+        <Nav><Suspense fallback={null}><Account /></Suspense></Nav>
         {children}
         <footer className="foot">This is a simulation with no real money and no real markets. Winning here does not
-          mean a bot would make real money.</footer>
+          mean a bot would make real money. <Link href="/privacy">What we store about you</Link></footer>
       </body>
     </html>
   );

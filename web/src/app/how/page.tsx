@@ -23,6 +23,10 @@ export default function How() {
         <h2>Traps must be fair</h2>
         <p>Anyone can build a small market that beats the leader of the league. The server plays every <Link href="/traps">trap</Link> itself,
           and accepts it only if another bot makes money in it. Every event must be one that a normal market could produce.</p>
+        <h2>Missions cannot be passed by luck</h2>
+        <p>We played all 2,520 bots the settings can make to choose the goals of the <Link href="/learn">missions</Link>. The bot you
+          start with always fails, and only a few of the others pass. If you have an account, the server plays every
+          market again before it counts a mission.</p>
         <h2>Advice is tested for luck</h2>
         <p>Each change is tried in 200 other markets. We test up to nine changes at once, so a change can need 119 wins
           before we say it holds up. With an easier test, luck alone would often look like good advice.</p>
@@ -42,9 +46,8 @@ export default function How() {
         <h2>What this is not</h2>
         <p>The market is simplified. Winning here does not mean a bot would make real money.</p>
         <h2>What we store</h2>
-        <p>There are no accounts. The database keeps only what you publish: shared matches, league bots, traps, daily scores and
-          the names you typed. A private cookie marks which bot and traps are yours. Network addresses are kept only as a scrambled code, to limit
-          how often the server can be asked.</p>
+        <p>You can use everything except classes and saved bots without an account. <Link href="/privacy">This page</Link> lists
+          what we store about you, who can see it, and how to delete it.</p>
       </div>
     </Page>
   );
