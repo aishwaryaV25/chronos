@@ -60,3 +60,13 @@ TEST(Book, OnlyASmallerSizeKeepsItsPlace) {
   book.change(a, 100, 20, trades);
   EXPECT_EQ(book.waiting(Side::Buy)[0].id, b);    // bigger: sent to the back
 }
+
+TEST(Book, NobodyTradesWithThemselves) {
+  Book book;
+  std::vector<Trade> trades;
+  book.add(1, Side::Sell, Kind::Limit, 100, 10, trades);
+  book.add(1, Side::Buy, Kind::Limit, 100, 10, trades);
+  EXPECT_TRUE(trades.empty());
+  EXPECT_EQ(book.best_ask(), 100);                // the waiting order stays
+  EXPECT_FALSE(book.best_bid().has_value());      // the new one is dropped
+}

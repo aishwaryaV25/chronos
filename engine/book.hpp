@@ -87,6 +87,7 @@ class Book {
           (in.side == Side::Buy ? price <= in.price : price >= in.price);
       if (!ok) return;
       Order& oldest = level->second.front();
+      if (oldest.owner == in.owner) { in.left = 0; return; }   // no self-trading
       const Qty q = std::min(in.left, oldest.left);
       out.push_back({in.id, oldest.id, in.owner, oldest.owner, in.side, price, q});
       in.left -= q;
