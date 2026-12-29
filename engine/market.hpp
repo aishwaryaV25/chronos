@@ -19,6 +19,7 @@ inline Market make_market(std::uint64_t seed) {
   Rng rng{seed};
   Market m;
   m.fair.push_back(10000 * kOne);
+  m.crowd.resize(kSteps);
   std::int64_t drift = 0;
   for (int t = 0; t < kSteps; ++t) {
     drift = drift * 97 / 100 + rng.range(-54, 54);
@@ -29,6 +30,12 @@ inline Market make_market(std::uint64_t seed) {
       move += rng.chance(500) ? size : -size;
     }
     m.fair.push_back(m.fair.back() + move);
+
+    if (rng.chance(620)) {                        // an ordinary trader arrives
+      const int lean = int(std::clamp<std::int64_t>(drift * 450 / kOne, -420, 420));
+      m.crowd[t].side = rng.chance(500 + lean) ? Side::Buy : Side::Sell;
+      m.crowd[t].qty = 10 * rng.range(1, 4);
+    }
   }
   return m;
 }

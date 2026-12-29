@@ -18,3 +18,16 @@ TEST(Market, HasSomeSuddenJumps) {
   EXPECT_GT(jumps, 500);                          // about 8 in each match
   EXPECT_LT(jumps, 1200);
 }
+
+TEST(Market, CrowdSendsSensibleOrders) {
+  const Market m = make_market(17);
+  int orders = 0;
+  for (const CrowdOrder& c : m.crowd) {
+    if (c.qty == 0) continue;
+    ++orders;
+    EXPECT_GE(c.qty, 10);
+    EXPECT_LE(c.qty, 40);
+  }
+  EXPECT_GT(orders, 300);
+  EXPECT_LT(orders, 450);
+}
