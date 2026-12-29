@@ -17,3 +17,12 @@ inline Reply around(std::int64_t centre, std::int64_t distance, Qty size, int ke
 
 // 1. Steady: always 3 ticks from the fair price. Replaces its orders every step.
 inline Reply steady(const View& v) { return around(v.fair, 3 * kOne, 30, -1); }
+
+// 2. Stoikov: moves its centre away from what it holds.
+//    shift    = gamma * sigma^2 * tau                      = 0.36 ticks per 10 shares
+//    distance = shift / 2 + ln(1 + gamma / kappa) / gamma  = 2.14 ticks
+//    with gamma 0.02, sigma^2 0.45, tau 40, kappa 0.5, stored in 1/256 ticks.
+inline Reply stoikov(const View& v) {
+  constexpr std::int64_t shift_per_1000_shares = 9216, distance = 548;
+  return around(v.fair - v.position * shift_per_1000_shares / 1000, distance, 30, 0);
+}

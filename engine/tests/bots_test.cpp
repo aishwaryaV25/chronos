@@ -16,3 +16,8 @@ TEST(Bots, SteadyNeverMovesItsCentre) {
   EXPECT_EQ(steady(at(100)).ask, 103);
   EXPECT_EQ(steady(at(100, 300)).bid, 97);
 }
+
+TEST(Bots, StoikovLowersPricesWhenItHoldsTooMuch) {
+  EXPECT_LT(*stoikov(at(100, 200)).ask, *stoikov(at(100)).ask);
+  EXPECT_GT(*stoikov(at(100, -200)).bid, *stoikov(at(100)).bid);
+}
