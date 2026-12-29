@@ -1,0 +1,45 @@
+import type { Metadata } from 'next';
+import { cacheLife } from 'next/cache';
+import Link from 'next/link';
+import { Badge } from '@/arena/Badge';
+import { signed } from '@/arena/bots';
+import { START, type Bot } from '@/bot';
+import { LESSONS } from '@/lessons';
+import { playMany } from '@/runner';
+import { engine } from '@/server/engine';
+import { toHash } from '@/share';
+import { Page } from '@/site/Page';
+
+export const metadata: Metadata = { title: 'Five bots, five ideas' };
+
+/** Played once, when the site is built. */
+async function measured() {
+  'use cache';
+  cacheLife('max');
+  const e = await engine();
+  return Promise.all(LESSONS.map(async (l) => {
+    const bot: Bot = { kind: 'settings', settings: { ...START, ...l.settings } };
+    const points = await playMany(e, 1001, 200, bot);
+    return { ...l, average: points.reduce((a, b) => a + b, 0) / points.length,
+      won: points.filter((p) => p > 0).length, href: `/${toHash({ seed: 17, bot, print: '' })}` };
+  }));
+}
+export default async function Learn() {
+  return (
+    <Page title="Five bots, five ideas" lead="Each one is good at something, and each one has a weakness you can use.">
+      {(await measured()).map((l) => (
+        <section className="lesson" key={l.bot}>
+          <h2><Badge name={l.bot} /> {l.bot}</h2>
+          <div>
+            <p>{l.idea}</p>
+            <p><b>The catch:</b> {l.catch}</p>
+          </div>
+          <div className="proof">
+            <b>{signed(l.average) || 0}</b> points on average for a bot like this in your seat. It made money in {l.won} of 200 markets.
+            <p><Link href={l.href}>Try a bot like this</Link></p>
+          </div>
+        </section>
+      ))}
+    </Page>
+  );
+}

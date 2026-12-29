@@ -18,3 +18,16 @@ jobs:
           -DCMAKE_CXX_FLAGS="-Wall -Wextra ${{ matrix.flags }}"
       - run: cmake --build build -j
       - run: ctest --test-dir build --output-on-failure
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - run: npm ci
+        working-directory: web
+      - run: npm run lint && npm run typecheck && npm test && npm run attack && npm run build
+        working-directory: web
+      - run: cmake -S . -B build && cmake --build build --target play
+      - run: npm run same
+        working-directory: web

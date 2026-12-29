@@ -43,11 +43,16 @@ export const sameBot = (a: Bot, b: Bot) => botKey(a) === botKey(b);
 
 /** The code editor starts from the sliders, so nobody faces an empty page. */
 export function asCode(s: Settings): string {
-  return `// You see the market once per step. Answer with two prices.
+  return `// You see the market once per step.
+// Answer with two prices.
 function onStep(m) {
-  const push = ${s.push};                 // sell off what you hold
-  const follow = ${s.follow};               // follow recent buying and selling
-  const centre = m.fair - (push * m.position) / 100 + follow * m.flow;
+  // Sell off what you hold:
+  const push = ${s.push};
+  // Follow recent buying and selling:
+  const follow = ${s.follow};
+  const centre = m.fair
+    - (push * m.position) / 100
+    + follow * m.flow;
   return {
     bid: Math.floor(centre - ${s.distance}),
     ask: Math.ceil(centre + ${s.distance}),
