@@ -1,4 +1,6 @@
+import Link from 'next/link';
 import type { SmallestState } from '../smallest';
+import { TRAP_EVENTS } from '../traps';
 import { TinyMarket } from './TinyMarket';
 
 const abs = (n: number) => Math.abs(Math.round(n));
@@ -18,6 +20,7 @@ export function SmallMarket({ state, seed, onPlay }: { state: SmallestState | nu
           <p>With only these, it still loses {abs(found.points)} points. Take any one away and it loses less than {abs(found.goal)}.</p>
           <div className="buttons">
             <button className="go" onClick={() => onPlay(found.events, found.from)}>Play this market</button>
+            {n <= TRAP_EVENTS && <Link className="button" href={`/traps#t=${found.events}`}>Make it a trap</Link>}
           </div>
         </> : <p>{state?.done ? 'We could not find a market that costs this bot 20 points. That is hard to do.'
           : 'We take events out of the market, one group after another, and keep only what still beats your bot.'}</p>}
@@ -37,7 +40,8 @@ export function InSmallMarket({ events, points, seed, onBack }: { events: number
         <p className="big">{points > 0 ? <>Your bot made <b>{abs(points) || 'less than 1'}</b> here. Now see if it also does better in the whole market.</>
           : points > -1 ? 'Your bot came out even here.'
           : <>Your bot lost <b>{abs(points)}</b> points. Change it, press Run match, and see if it survives.</>}</p>
-        <div className="buttons"><button onClick={onBack}>Back to the whole market {seed}</button></div>
+        <div className="buttons"><button onClick={onBack}>Back to the whole market {seed}</button>
+          {events.length / 3 <= TRAP_EVENTS && <Link className="button" href={`/traps#t=${events}`}>Make it a trap</Link>}</div>
       </div>
       <TinyMarket events={events} />
     </section>

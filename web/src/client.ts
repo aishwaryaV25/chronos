@@ -3,9 +3,10 @@ import type { Causes } from './causes';
 import type { Result, Settings } from './engine/chronos.js';
 import type { Row } from './reruns';
 import type { SmallestState } from './smallest';
+import type { Hunt } from './traps';
 
 export type WhatIfState = { rows: Row[]; total: number; needed: number };
-type Reply = { id: number; result?: Result; points?: number[]; whatif?: WhatIfState; small?: SmallestState; causes?: Causes; error?: string };
+type Reply = { id: number; result?: Result; points?: number[]; whatif?: WhatIfState; small?: SmallestState; causes?: Causes; fates?: (number | null)[]; hunt?: Hunt; error?: string };
 
 // The lab does the long studies, so a new match never has to wait for one.
 const workers: Partial<Record<'match' | 'lab', Worker>> = {};
@@ -49,4 +50,11 @@ export function askStudy(seed: number, bot: Bot, events: number[] | undefined, o
     if (r.causes) on.causes(r.causes);
     if (r.small) on.small(r.small);
   }, 'lab');
+}
+/** Points of every bot in one small market. Null means its code broke. */
+export const playTrapInWorker = (bots: Bot[], events: number[]) =>
+  once({ type: 'trap', bots, events }, (r) => r.fates);
+export function askHunt(leader: Bot, others: Bot[], onNews: (h: Hunt) => void, onError: (message: string) => void) {
+  waiting.delete(lastStudy);
+  lastStudy = send({ type: 'hunt', leader, others }, (r) => (r.hunt ? onNews(r.hunt) : onError(r.error ?? 'Something went wrong.')), 'lab');
 }

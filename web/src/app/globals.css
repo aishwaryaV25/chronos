@@ -170,6 +170,19 @@ h3 { margin: 0 0 8px; font-size: 16px; font-weight: 700; }
 .cause .part > span { display: flex; align-items: center; gap: 10px; }
 .cause .part .badge { box-shadow: 0 0 0 1px rgb(0 0 0 / .08); }
 .cause .hint { margin: 12px 0 0; }
+/* The trap workshop */
+.league .tiny { margin: 24px 0; }
+.space { margin-top: 28px; }
+.events { border-top: 1px solid var(--line); }
+.event { display: grid; grid-template-columns: 84px minmax(130px, 1fr) 92px 52px auto; gap: 8px; align-items: center;
+  padding: 6px 0; border-bottom: 1px solid var(--line); }
+.event input, .event select { width: 100%; min-height: 44px; padding: 0 8px; font: inherit; color: var(--text);
+  background: var(--card); border: 1px solid var(--soft); border-radius: 4px; }
+.event small { color: var(--soft); }
+.small-table .caught { color: var(--bad); font-weight: 700; } .small-table .made { color: var(--good); font-weight: 700; }
+.rules { list-style: none; padding: 0; margin: 18px 0; } .rules .yes { color: var(--good); font-weight: 600; }
+.set label { display: grid; gap: 6px; font-weight: 600; margin-bottom: 14px; max-width: 360px; }
+.done { border-left: 4px solid var(--good); padding: 8px 14px; margin-top: 16px; font-weight: 600; }
 .chip { font-weight: 500; }
 .ask { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin: 12px 0; }
 .answer { min-height: 72px; font-size: 18px; }
@@ -231,6 +244,8 @@ tr.mine td { background: light-dark(#fff3cc, #2e3216); }
   .nav { gap: 0 16px; } .nav ul { gap: 0 15px; font-size: 15px; }
   .row { grid-template-columns: 1fr 112px; } .row button { grid-column: 1 / -1; } .row .luck { order: 1; } .row b { order: 2; } .row button { order: 3; }
   .part { grid-template-columns: 1fr 1fr 48px; }
+  .event { grid-template-columns: 58px minmax(0, 1fr) 66px auto; gap: 6px; font-size: 15px; } .event small { display: none; }
+  .event input, .event select { padding: 0 6px; }
 }
 @media (max-width: 520px) { aside { grid-template-columns: minmax(0, 1fr); } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }

@@ -47,6 +47,22 @@ create table if not exists replays (
   created_at timestamptz not null default now()
 );
 alter table replays add column if not exists events jsonb; -- only for a small market
+create table if not exists traps (
+  id text primary key,
+  owner text not null,
+  name text not null,
+  events jsonb not null,            -- step, kind, value, ... See web/src/market.ts
+  events_hash text not null unique,
+  target_name text not null,        -- who led the league when it was set
+  created_at timestamptz not null default now()
+);
+create table if not exists trap_scores (
+  trap_id text not null references traps on delete cascade,
+  bot_id text not null references bots on delete cascade,
+  bot_hash text not null,
+  points double precision,          -- null when the bot's code broke
+  primary key (trap_id, bot_id)
+);
 create table if not exists hits (
   key text not null,
   slot bigint not null,

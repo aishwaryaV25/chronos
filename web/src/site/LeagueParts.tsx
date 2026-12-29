@@ -6,12 +6,13 @@ import type { Bot } from '../bot';
 import { playManyInWorker } from '../client';
 
 /** Bots are still playing. Look again until everyone has a score. */
-export function KeepFresh({ waiting }: { waiting: number }) {
+export function KeepFresh({ waiting, what = 'bot' }: { waiting: number; what?: 'bot' | 'match' }) {
   const router = useRouter();
   useEffect(() => {
     const timer = setInterval(() => router.refresh(), 4000);
     return () => clearInterval(timer);
   }, [router]);
+  if (what === 'match') return <p className="hint" role="status">{waiting} {waiting === 1 ? 'match is' : 'matches are'} still being played…</p>;
   return <p className="hint" role="status">{waiting} {waiting === 1 ? 'bot is' : 'bots are'} still playing today’s markets…</p>;
 }
 

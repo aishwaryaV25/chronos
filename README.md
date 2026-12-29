@@ -18,6 +18,9 @@ Press **Code** in the arena, paste it, run the match, and enter it in the league
 
 - A C++20 exchange runs in your browser as WebAssembly. The same match always gives the same result.
 - Every point is explained, and the parts add up exactly.
+- **The smallest market that beats you:** delta debugging cuts about 1,000 events down to the few that matter.
+- **What really cost you:** the match is played again without your orders in each stretch, and without each rival.
+- **Traps:** build a market of at most 12 events that beats the league leader. It counts only if another bot makes money in it.
 - Advice is tested in 200 other markets, with a strict check for luck.
 - Rewind any match and see the order book, the queue and your trades at every step.
 - The server replays every league bot itself, in 100 markets that stay sealed until the day is over.
@@ -27,6 +30,7 @@ Press **Code** in the arena, paste it, run the match, and enter it in the league
 - One million random orders compared with a second, simpler engine
 - The native and browser engines must agree on 50 markets
 - 10,000 simulated power cuts must not lose a confirmed order
+- In every smallest market the tests look at, taking away any one event breaks the result
 - 15 hostile bots must all be stopped by the sandbox
 
 ## Folders

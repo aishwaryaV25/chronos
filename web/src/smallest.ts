@@ -15,7 +15,7 @@ export type Smallest = {
 export type SmallestState = { found: Smallest | null; tried: number; done: boolean };
 
 const READABLE = 12; // more events than this are hard to follow
-const big = (e: MarketEvent) => (e.kind === PRICE ? Math.abs(e.value) / TICK : 1 + e.value / 10);
+export const big = (e: MarketEvent) => (e.kind === PRICE ? Math.abs(e.value) / TICK : 1 + e.value / 10);
 // Dropping what looks unimportant first gives an answer less than half as long as going by time.
 const ORDERS: ((a: MarketEvent, b: MarketEvent) => number)[] = [
   (a, b) => big(a) - big(b),

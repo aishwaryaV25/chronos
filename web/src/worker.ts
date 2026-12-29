@@ -3,14 +3,17 @@ import { causes } from './causes';
 import createChronos from './engine/chronos.js';
 import type { Settings } from './engine/chronos.js';
 import { changes, whatIf, winsNeeded, type Row } from './reruns';
-import { playMany, playMatch } from './runner';
+import { playMany, playMatch, playPoints } from './runner';
 import { smallest } from './smallest';
+import { hunt } from './traps';
 
 export type Ask =
   | { id: number; type: 'match'; seed: number; bot: Bot; events?: number[] }
   | { id: number; type: 'many'; first: number; count: number; bot: Bot }
   | { id: number; type: 'whatif'; seed: number; settings: Settings; events?: number[] }
-  | { id: number; type: 'study'; seed: number; bot: Bot; events?: number[] };
+  | { id: number; type: 'study'; seed: number; bot: Bot; events?: number[] }
+  | { id: number; type: 'trap'; bots: Bot[]; events: number[] }
+  | { id: number; type: 'hunt'; leader: Bot; others: Bot[] };
 
 const engine = createChronos();
 const pause = () => new Promise((r) => setTimeout(r));
@@ -28,16 +31,26 @@ onmessage = async ({ data }: MessageEvent<Ask>) => {
       postMessage({ id: data.id, points: await playMany(e, data.first, data.count, data.bot) });
       return;
     }
-    if (data.type === 'study') {
+    if (data.type === 'trap') {
+      const list: (number | null)[] = [];
+      for (const bot of data.bots) list.push(await playPoints(e, 0, bot, { events: data.events }).catch(() => null));
+      postMessage({ id: data.id, fates: list });
+      return;
+    }
+    if (data.type === 'study' || data.type === 'hunt') {
       // Tells the page how far it is, but not too often. False means the visitor has moved on.
       let shown = 0;
-      const tell = async (news: { done: boolean }, key: 'causes' | 'small') => {
+      const tell = async (news: { done: boolean }, key: 'causes' | 'small' | 'hunt') => {
         if (!news.done && performance.now() - shown < 80) return true;
         await pause();
         shown = performance.now();
         if (data.id === newest) postMessage({ id: data.id, [key]: news });
         return data.id === newest;
       };
+      if (data.type === 'hunt') {
+        for await (const news of hunt(e, data.leader, data.others, Math.random)) if (!await tell(news, 'hunt')) return;
+        return;
+      }
       for await (const news of causes(e, data.seed, data.bot, data.events)) if (!await tell(news, 'causes')) return;
       if (data.events) return; // it is already small
       for await (const news of smallest(e, data.seed, data.bot)) if (!await tell(news, 'small')) return;

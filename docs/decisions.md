@@ -28,3 +28,16 @@ Added for the online version:
 12. A new day starts with its first visitor, not with a scheduled job.
     Nothing runs, and nothing can fail, when nobody is there.
 13. The AI coach gets facts worked out by the server, and an answer with any other number is thrown away.
+
+Added with traps and causes:
+
+14. A market can also be a list of events. The normal market is turned into the same list, so there is only one way to play.
+    A test takes 50 markets apart, puts them back together and compares fingerprints.
+15. The smallest market is found by dropping the smallest events first.
+    Going through them by time gave answers more than twice as long in our trials.
+16. "What really cost you" plays the match again instead of adding up trades.
+    A loss often shows up long after the orders that caused it.
+17. Those numbers are about one match, and the page says so. Advice for other matches still has to pass the luck check.
+18. A trap needs somebody who makes money in it, not just somebody who survives.
+    A bot that never trades survives everything, so surviving proves nothing.
+19. Only the 40 newest traps are played, with 3 for each visitor. Otherwise the work would grow without end.

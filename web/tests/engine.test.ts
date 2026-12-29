@@ -4,10 +4,12 @@ import { asCode, botKey, cleanBot, START } from '../src/bot';
 import { causes, type Causes } from '../src/causes';
 import createChronos from '../src/engine/chronos.js';
 import { changes, whatIf, winsNeeded, type Row } from '../src/reruns';
+import { LESSONS } from '../src/lessons';
 import { cleanEvents } from '../src/market';
 import { playMany, playMatch, playPoints } from '../src/runner';
 import { fromHash, toHash } from '../src/share';
 import { smallest, type SmallestState } from '../src/smallest';
+import { fate, hunt, TRAP_EVENTS, type Hunt } from '../src/traps';
 
 const engine = await createChronos();
 const bot = { kind: 'settings' as const, settings: START };
@@ -114,4 +116,21 @@ test('the real cost of a moment is what happens without it', async () => {
 test('sitting out works the same for a code bot', async () => {
   const code = { kind: 'code' as const, source: asCode(START) };
   assert.equal(await playPoints(engine, 17, code, { out: [1, 300, 330] }), await playPoints(engine, 17, bot, { out: [1, 300, 330] }));
+});
+test('the trap finder makes short and fair traps', async () => {
+  const league = LESSONS.map((l) => ({ kind: 'settings' as const, settings: { ...START, ...l.settings } }));
+  let n = 7;
+  const random = () => (n = (n * 48271) % 2147483647) / 2147483647;
+  let last: Hunt | undefined;
+  for await (last of hunt(engine, league[1], [league[0], ...league.slice(2)], random));
+  const events = last!.events!;
+  assert.deepEqual(cleanEvents(events, TRAP_EVENTS), events);
+  const fates = await Promise.all(league.map(async (b) => fate(await playPoints(engine, 0, b, { events }))));
+  assert.equal(fates[1], 'caught');
+  assert.ok(fates.includes('made'));
+});
+test('a bot that does nothing is never caught, and never wins', async () => {
+  const idle = { kind: 'code' as const, source: 'function onStep() { return null; }' };
+  assert.equal(fate(await playPoints(engine, 0, idle, { events: [10, 0, 2560, 20, 1, 40] })), 'even');
+  assert.equal(fate(null), 'caught');
 });

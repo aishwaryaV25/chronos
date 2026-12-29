@@ -13,8 +13,18 @@ export default function How() {
         <h2>Every point is explained</h2>
         <p>Points come from two places: how good each trade’s price was, and how the price moved while you held shares. These
           always add up exactly to your result.</p>
+        <h2>Causes are tested, not guessed</h2>
+        <p>Adding up trades shows where points went, not why. So we play the match again without your orders in one short
+          stretch, or without one rival, and compare. Everything else stays the same, so the difference is the effect.</p>
+        <h2>A thousand events, cut down to a few</h2>
+        <p>To find the smallest market that beats you, we take events out, in ever smaller groups, for as long as your bot still
+          loses. Programmers call this delta debugging, and use it to find the one line that breaks a program. At the end,
+          every event that is left is needed.</p>
+        <h2>Traps must be fair</h2>
+        <p>Anyone can build a small market that beats the leader of the league. The server plays every <Link href="/traps">trap</Link> itself,
+          and accepts it only if another bot makes money in it. Every event must be one that a normal market could produce.</p>
         <h2>Advice is tested for luck</h2>
-        <p>Each change is tried in 200 other markets. We test up to nine changes at once, so a change must win 119 times
+        <p>Each change is tried in 200 other markets. We test up to nine changes at once, so a change can need 119 wins
           before we say it holds up. With an easier test, luck alone would often look like good advice.</p>
         <h2>Scores cannot be faked</h2>
         <p>Your browser never sends a score. It sends your bot, and the server plays the match again with the same engine
@@ -32,8 +42,8 @@ export default function How() {
         <h2>What this is not</h2>
         <p>The market is simplified. Winning here does not mean a bot would make real money.</p>
         <h2>What we store</h2>
-        <p>There are no accounts. The database keeps only what you publish: shared matches, league bots, daily scores and the
-          names you typed. A private cookie marks which bot is yours. Network addresses are kept only as a scrambled code, to limit
+        <p>There are no accounts. The database keeps only what you publish: shared matches, league bots, traps, daily scores and
+          the names you typed. A private cookie marks which bot and traps are yours. Network addresses are kept only as a scrambled code, to limit
           how often the server can be asked.</p>
       </div>
     </Page>

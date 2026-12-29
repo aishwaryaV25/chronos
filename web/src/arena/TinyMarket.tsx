@@ -2,7 +2,7 @@ import { inWords, PRICE, STEPS, unflat, withPrices } from '../market';
 import { useWidth } from './useWidth';
 
 /** A market so small that every event has a number and a sentence. */
-export function TinyMarket({ events }: { events: number[] }) {
+export function TinyMarket({ events, list: words = true }: { events: number[]; list?: boolean }) {
   const [ref, W] = useWidth<HTMLDivElement>(700);
   const list = unflat(events);
   const H = 130, x = (step: number) => 10 + (step / STEPS) * (W - 20);
@@ -35,7 +35,7 @@ export function TinyMarket({ events }: { events: number[] }) {
           </g>
         ))}
       </svg>
-      <ol>{list.map((e, i) => <li key={i}><small>Step {e.step + 1}</small> {inWords(e)}</li>)}</ol>
+      {words && <ol>{list.map((e, i) => <li key={i}><small>Step {e.step + 1}</small> {inWords(e)}</li>)}</ol>}
     </div>
   );
 }

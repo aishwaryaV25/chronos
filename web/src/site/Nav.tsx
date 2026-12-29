@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Suspense } from 'react';
 
-const PAGES = [['/', 'Arena'], ['/league', 'League'], ['/learn', 'Lessons'], ['/crash', 'Crash it'], ['/how', 'How it works']] as const;
+const PAGES = [['/', 'Arena'], ['/league', 'League'], ['/traps', 'Traps'], ['/learn', 'Lessons'], ['/crash', 'Crash it'], ['/how', 'How it works']] as const;
 function Links() {
   const path = usePathname();
   return <List path={path.startsWith('/r/') ? '/' : path} />;
