@@ -68,3 +68,7 @@ The AI coach is off until `COACH=on` is set and Vercel AI Gateway is enabled for
 ## Limits
 
 The market is simplified. Winning here does not mean a bot would make real money.
+
+## Licence
+
+[MIT](LICENSE)
