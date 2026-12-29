@@ -21,3 +21,7 @@ TEST(Bots, StoikovLowersPricesWhenItHoldsTooMuch) {
   EXPECT_LT(*stoikov(at(100, 200)).ask, *stoikov(at(100)).ask);
   EXPECT_GT(*stoikov(at(100, -200)).bid, *stoikov(at(100)).bid);
 }
+
+TEST(Bots, PressureFollowsTheFlow) {
+  EXPECT_GT(*pressure()(at(100, 0, kOne)).bid, *pressure()(at(100)).bid);
+}

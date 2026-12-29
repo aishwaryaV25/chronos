@@ -26,3 +26,24 @@ inline Reply stoikov(const View& v) {
   constexpr std::int64_t shift_per_1000_shares = 9216, distance = 548;
   return around(v.fair - v.position * shift_per_1000_shares / 1000, distance, 30, 0);
 }
+
+// The settings a visitor can change. Pressure and Patient use them too.
+struct Settings {
+  int distance = 2;        // ticks from the fair price
+  int push = 0;            // ticks of shift per 100 shares held
+  int follow = 0;          // how strongly to follow recent buying and selling
+  int size = 30;           // shares per order
+  bool hold_place = false; // keep an order unless it is 2 ticks wrong
+};
+
+inline Brain tunable(Settings s, int keep_within = -1) {
+  if (s.hold_place) keep_within = 1;
+  return [=](const View& v) {
+    const std::int64_t centre =
+        v.fair - s.push * v.position * kOne / 100 + s.follow * v.flow;
+    return around(centre, s.distance * kOne, s.size, keep_within);
+  };
+}
+
+// 3. Pressure: follows recent buying and selling.
+inline Brain pressure() { return tunable({3, 2, 2, 30, false}, 0); }
