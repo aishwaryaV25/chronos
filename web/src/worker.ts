@@ -1,4 +1,5 @@
 import type { Bot } from './bot';
+import { causes } from './causes';
 import createChronos from './engine/chronos.js';
 import type { Settings } from './engine/chronos.js';
 import { changes, whatIf, winsNeeded, type Row } from './reruns';
@@ -9,7 +10,7 @@ export type Ask =
   | { id: number; type: 'match'; seed: number; bot: Bot; events?: number[] }
   | { id: number; type: 'many'; first: number; count: number; bot: Bot }
   | { id: number; type: 'whatif'; seed: number; settings: Settings; events?: number[] }
-  | { id: number; type: 'study'; seed: number; bot: Bot };
+  | { id: number; type: 'study'; seed: number; bot: Bot; events?: number[] };
 
 const engine = createChronos();
 const pause = () => new Promise((r) => setTimeout(r));
@@ -28,14 +29,18 @@ onmessage = async ({ data }: MessageEvent<Ask>) => {
       return;
     }
     if (data.type === 'study') {
+      // Tells the page how far it is, but not too often. False means the visitor has moved on.
       let shown = 0;
-      for await (const small of smallest(e, data.seed, data.bot)) {
-        if (!small.done && performance.now() - shown < 80) continue;
+      const tell = async (news: { done: boolean }, key: 'causes' | 'small') => {
+        if (!news.done && performance.now() - shown < 80) return true;
         await pause();
-        if (data.id !== newest) return;
         shown = performance.now();
-        postMessage({ id: data.id, small });
-      }
+        if (data.id === newest) postMessage({ id: data.id, [key]: news });
+        return data.id === newest;
+      };
+      for await (const news of causes(e, data.seed, data.bot, data.events)) if (!await tell(news, 'causes')) return;
+      if (data.events) return; // it is already small
+      for await (const news of smallest(e, data.seed, data.bot)) if (!await tell(news, 'small')) return;
       return;
     }
     const rows: Row[] = [];

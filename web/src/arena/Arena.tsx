@@ -1,6 +1,7 @@
 'use client';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { asCode, botKey, sameBot, START, type Bot } from '../bot';
+import type { Causes } from '../causes';
 import { askStudy, askWhatIf, playInWorker, type WhatIfState } from '../client';
 import type { Result, Settings } from '../engine/chronos.js';
 import { fromHash } from '../share';
@@ -12,6 +13,7 @@ import { CloseUp } from './CloseUp';
 import { CoachPanel } from './CoachPanel';
 import { EnterDialog } from './EnterDialog';
 import { RaceChart, type Ghost } from './RaceChart';
+import { RealCost } from './RealCost';
 import { SettingsPanel } from './SettingsPanel';
 import { InSmallMarket, SmallMarket } from './SmallMarket';
 import { Standings } from './Standings';
@@ -34,6 +36,7 @@ export function Arena({ start, coach }: { start?: Start; coach: boolean }) {
   const [ghost, setGhost] = useState<Ghost | null>(null);
   const [rows, setRows] = useState<WhatIfState | null>(null);
   const [small, setSmall] = useState<SmallestState | null>(null);
+  const [causes, setCauses] = useState<Causes | null>(null);
   const [error, setError] = useState('');
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(true);
@@ -51,6 +54,7 @@ export function Arena({ start, coach }: { start?: Start; coach: boolean }) {
   const shown = hover ?? Math.round(at);
   const changed = played && !sameBot(played.bot, draft);
 
+  function showBoard() { board.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
   async function run(nextSeed: number, bot: Bot, animate = true, nextEvents?: number[]) {
     setSeed(nextSeed);
     setEvents(nextEvents);
@@ -64,13 +68,14 @@ export function Arena({ start, coach }: { start?: Start; coach: boolean }) {
       setPlayed({ seed: nextSeed, bot, events: nextEvents, result });
       setRows(null);
       setSmall(null);
+      setCauses(null);
       setHover(null);
       const still = !animate || matchMedia('(prefers-reduced-motion: reduce)').matches;
       setAt(still ? END : 0);
       setSpeed(still ? 0 : QUICK);
-      if (animate) board.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      if (animate) showBoard();
       if (bot.kind === 'settings') askWhatIf(nextSeed, bot.settings, nextEvents, setRows);
-      if (!nextEvents) askStudy(nextSeed, bot, setSmall);
+      askStudy(nextSeed, bot, nextEvents, { causes: setCauses, small: setSmall });
       setBusy(false);
       return result;
     } catch (e) {
@@ -122,6 +127,13 @@ export function Arena({ start, coach }: { start?: Start; coach: boolean }) {
   if (speed && at >= END) setSpeed(0);
 
   function goTo(step: number) { setSpeed(0); setHover(null); setAt(step); }
+  function compare() {
+    const w = causes?.worst;
+    if (!w) return;
+    setGhost({ label: `Without steps ${w.from}–${w.to}`, curve: w.curve, points: w.points });
+    goTo(END);
+    showBoard();
+  }
   function replay() { if (at >= END) setAt(0); setHover(null); setSpeed(speed ? 0 : SLOW); }
 
   async function share() {
@@ -224,9 +236,11 @@ export function Arena({ start, coach }: { start?: Start; coach: boolean }) {
         {played.events
           ? <InSmallMarket events={played.events} points={result.points[0]} seed={played.seed} onBack={() => run(played.seed, draft)} />
           : <SmallMarket state={small} seed={played.seed} onPlay={(list, from) => run(from, played.bot, true, list)} />}
+        {tape && <RealCost causes={causes} result={result} tape={tape} onCompare={compare}
+          onPick={(step) => { goTo(step); showBoard(); }} />}
         <div className="duo">
           <div>
-            <Why result={result} onWorst={() => { goTo(result.worst.step); board.current?.scrollIntoView({ behavior: 'smooth' }); }} />
+            <Why result={result} onWorst={() => { goTo(result.worst.step); showBoard(); }} />
             {coach && !played.events && <CoachPanel key={`${played.seed}:${botKey(played.bot)}`} seed={played.seed} bot={played.bot} />}
           </div>
           {played.bot.kind === 'settings'

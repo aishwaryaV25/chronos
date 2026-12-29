@@ -1,10 +1,11 @@
 import type { Bot } from './bot';
+import type { Causes } from './causes';
 import type { Result, Settings } from './engine/chronos.js';
 import type { Row } from './reruns';
 import type { SmallestState } from './smallest';
 
 export type WhatIfState = { rows: Row[]; total: number; needed: number };
-type Reply = { id: number; result?: Result; points?: number[]; whatif?: WhatIfState; small?: SmallestState; error?: string };
+type Reply = { id: number; result?: Result; points?: number[]; whatif?: WhatIfState; small?: SmallestState; causes?: Causes; error?: string };
 
 // The lab does the long studies, so a new match never has to wait for one.
 const workers: Partial<Record<'match' | 'lab', Worker>> = {};
@@ -41,7 +42,11 @@ export function askWhatIf(seed: number, settings: Settings, events: number[] | u
   waiting.delete(lastWhatIf); // forget the older question
   lastWhatIf = send({ type: 'whatif', seed, settings, events }, (r) => r.whatif && onRows(r.whatif));
 }
-export function askStudy(seed: number, bot: Bot, onSmall: (s: SmallestState) => void) {
+type OnStudy = { causes: (c: Causes) => void; small: (s: SmallestState) => void };
+export function askStudy(seed: number, bot: Bot, events: number[] | undefined, on: OnStudy) {
   waiting.delete(lastStudy);
-  lastStudy = send({ type: 'study', seed, bot }, (r) => r.small && onSmall(r.small), 'lab');
+  lastStudy = send({ type: 'study', seed, bot, events }, (r) => {
+    if (r.causes) on.causes(r.causes);
+    if (r.small) on.small(r.small);
+  }, 'lab');
 }

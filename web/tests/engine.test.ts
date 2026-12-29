@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { asCode, botKey, cleanBot, START } from '../src/bot';
+import { causes, type Causes } from '../src/causes';
 import createChronos from '../src/engine/chronos.js';
 import { changes, whatIf, winsNeeded, type Row } from '../src/reruns';
 import { cleanEvents } from '../src/market';
@@ -96,4 +97,21 @@ test('impossible markets are refused', () => {
 test('real markets never do more than a small market may', () => {
   for (let seed = 1; seed <= 2000; seed++)
     assert.ok(cleanEvents(Array.from(engine.market_events(seed)), 1200), `market ${seed}`);
+});
+test('the real cost of a moment is what happens without it', async () => {
+  let last: Causes | undefined;
+  for await (last of causes(engine, 17, bot));
+  const { moments, worst, rivals } = last!, mine = await playPoints(engine, 17, bot);
+  assert.equal(moments.length, 60);
+  assert.equal(moments[31], mine - await playPoints(engine, 17, bot, { out: [1, 310, 320] }));
+  assert.ok(worst && worst.to - worst.from <= 30 && worst.from < 320 && worst.to > 310);
+  assert.equal(worst.points, await playPoints(engine, 17, bot, { out: [1, worst.from, worst.to] }));
+  assert.ok(worst.cost >= -Math.min(...moments));
+  const real = (await playMatch(engine, 17, bot)).curves[0];
+  assert.deepEqual(worst.curve.slice(0, worst.from + 1), real.slice(0, worst.from + 1)); // nothing changes before it
+  assert.deepEqual(rivals.map((r) => r.name).sort(), ['Patient', 'Pressure', 'Racer', 'Steady', 'Stoikov']);
+});
+test('sitting out works the same for a code bot', async () => {
+  const code = { kind: 'code' as const, source: asCode(START) };
+  assert.equal(await playPoints(engine, 17, code, { out: [1, 300, 330] }), await playPoints(engine, 17, bot, { out: [1, 300, 330] }));
 });
