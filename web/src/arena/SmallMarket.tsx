@@ -40,7 +40,7 @@ export function InSmallMarket({ events, points, seed, onBack }: { events: number
         <p className="big">{points > 0 ? <>Your bot made <b>{abs(points) || 'less than 1'}</b> here. Now see if it also does better in the whole market.</>
           : points > -1 ? 'Your bot came out even here.'
           : <>Your bot lost <b>{abs(points)}</b> points. Change it, press Run match, and see if it survives.</>}</p>
-        <div className="buttons"><button onClick={onBack}>Back to the whole market {seed}</button>
+        <div className="buttons"><button onClick={onBack}>{seed ? `Back to the whole market ${seed}` : 'Play a whole market'}</button>
           {events.length / 3 <= TRAP_EVENTS && <Link className="button" href={`/traps#t=${events}`}>Make it a trap</Link>}</div>
       </div>
       <TinyMarket events={events} />

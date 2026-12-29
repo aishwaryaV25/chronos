@@ -91,6 +91,11 @@ test('the smallest market still beats the bot, and every event in it is needed',
     }
   }
 });
+test('a small market survives a round trip in a link', () => {
+  const trap = { seed: 0, bot, print: '', events: [2, 1, 30, 5, 0, -300] };
+  assert.deepEqual(fromHash(toHash(trap)), trap);
+  assert.equal(fromHash(toHash({ ...trap, events: [2, 1, 35] })), null);
+});
 test('impossible markets are refused', () => {
   assert.deepEqual(cleanEvents([5, 0, -300, 2, 1, 30]), [2, 1, 30, 5, 0, -300]);
   for (const bad of [[], [1, 0], [600, 0, 5], [-1, 0, 5], [1, 0, 0], [1, 0, 99_999], [1, 1, 15], [1, 2, 50], [1, 3, 10],

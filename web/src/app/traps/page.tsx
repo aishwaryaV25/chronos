@@ -31,7 +31,7 @@ async function Traps() {
           <tbody>{traps.map((t, i) => (
             <tr key={t.id} className={t.mine ? 'mine' : ''}>
               <td>{i + 1}</td>
-              <td><Link href={`/${toHash({ seed: 17, bot: { kind: 'settings', settings: START }, print: '', events: t.events })}`}
+              <td><Link href={`/${toHash({ seed: 0, bot: { kind: 'settings', settings: START }, print: '', events: t.events })}`}
                 title="Play this trap in the arena">{t.name}</Link>
                 <small> set for {t.target}{t.mine && <> · yours <RemoveTrap id={t.id} /></>}</small></td>
               <td>{t.events.length / 3}</td><td><b>{t.caught}</b> of {t.played}</td>

@@ -174,7 +174,7 @@ export function Arena({ start, coach }: { start?: Start; coach: boolean }) {
             <p>Build a trading bot, race it against five others, and find out exactly why it won or lost.</p>
           </div>
           <div className="buttons">
-            <button onClick={() => run(seed + 1, draft)} disabled={busy}>New market</button>
+            <button onClick={() => run((seed || 17) + 1, draft)} disabled={busy}>New market</button>
             <button onClick={playToday} disabled={busy}>Today’s market</button>
             <button onClick={share} disabled={!result}>Share</button>
             <button onClick={() => setDialog('league')} disabled={!played}>Enter the league</button>
@@ -198,7 +198,7 @@ export function Arena({ start, coach }: { start?: Start; coach: boolean }) {
                 </Suspense>}
             {error && <p className="error" role="alert">{error}</p>}
             <button className="go" onClick={() => run(seed, draft, true, events)} disabled={busy}>{busy ? 'Playing…' : 'Run match'}</button>
-            <p className="hint">{changed ? 'You changed your bot. Run the match to see what happens.' : events ? `A small market: ${events.length / 3} events from market ${seed}` : `Market ${seed}`}</p>
+            <p className="hint">{changed ? 'You changed your bot. Run the match to see what happens.' : events ? `A small market: ${events.length / 3} events${seed ? ` from market ${seed}` : ''}` : `Market ${seed}`}</p>
           </section>
 
           <section className="charts" aria-label="The match">
@@ -234,7 +234,7 @@ export function Arena({ start, coach }: { start?: Start; coach: boolean }) {
 
       {played && result && <div className="desk">
         {played.events
-          ? <InSmallMarket events={played.events} points={result.points[0]} seed={played.seed} onBack={() => run(played.seed, draft)} />
+          ? <InSmallMarket events={played.events} points={result.points[0]} seed={played.seed} onBack={() => run(played.seed || 17, draft)} />
           : <SmallMarket state={small} seed={played.seed} onPlay={(list, from) => run(from, played.bot, true, list)} />}
         {tape && <RealCost causes={causes} result={result} tape={tape} onCompare={compare}
           onPick={(step) => { goTo(step); showBoard(); }} />}

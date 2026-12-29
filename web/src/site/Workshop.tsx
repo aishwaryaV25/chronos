@@ -51,6 +51,7 @@ function EventRow({ event, n, onChange, onRemove }: { event: MarketEvent; n: num
   );
 }
 
+let taken = '';
 let made = 0; // gives every row its own key, so typing is never lost
 type Row = { key: number; event: MarketEvent };
 const rowsOf = (list: MarketEvent[]): Row[] => list.map((event) => ({ key: ++made, event }));
@@ -69,12 +70,12 @@ export function Workshop({ league }: { league: Rival[] }) {
   const events = rows.length ? cleanEvents(flat(rows.map((r) => r.event)), TRAP_EVENTS) : null;
   const key = String(events);
 
-  // A market can arrive from the arena, behind the # of the address. It is taken once, so later edits stay.
+  // A market can arrive from the arena, behind the # of the address. Each one is taken once, so later edits stay.
   useEffect(() => {
     const open = () => {
-      if (!location.hash.startsWith('#t=')) return;
+      if (!location.hash.startsWith('#t=') || location.hash === taken) return;
+      taken = location.hash;
       const sent = cleanEvents(location.hash.slice(3).split(',').map(Number), TRAP_EVENTS);
-      history.replaceState(history.state, '', location.pathname);
       if (!sent) return setNote('This link does not hold a market that fits here.');
       setRows(rowsOf(unflat(sent)));
       setNote('');
@@ -161,7 +162,7 @@ export function Workshop({ league }: { league: Rival[] }) {
               <input value={name} onChange={(e) => setName(e.target.value)} required minLength={2} maxLength={24} autoComplete="off" /></label>
             <div className="buttons">
               <button className="go" disabled={busy || !caught || !fair}>{busy ? 'Setting it…' : 'Set the trap'}</button>
-              <Link className="button" href={`/${toHash({ seed: 17, bot: { kind: 'settings', settings: START }, print: '', events })}`}>Play it in the arena</Link>
+              <Link className="button" href={`/${toHash({ seed: 0, bot: { kind: 'settings', settings: START }, print: '', events })}`}>Play it in the arena</Link>
             </div>
           </form>
         </>}

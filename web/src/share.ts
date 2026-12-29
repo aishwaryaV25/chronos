@@ -1,7 +1,8 @@
 import { cleanBot, validSeed, type Bot } from './bot';
 import { cleanEvents } from './market';
 
-/** `events` is only there for a small market made of a few events. */
+/** `events` is only there for a small market made of a few events. Its seed says which market they
+    came from, and is 0 if somebody built it by hand. */
 export type Shared = { seed: number; bot: Bot; print: string; events?: number[] };
 
 // The match goes after the # in the link, which browsers never send to a server.
