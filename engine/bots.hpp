@@ -47,3 +47,6 @@ inline Brain tunable(Settings s, int keep_within = -1) {
 
 // 3. Pressure: follows recent buying and selling.
 inline Brain pressure() { return tunable({3, 2, 2, 30, false}, 0); }
+
+// 4. Patient: keeps its place in the queue.
+inline Brain patient() { return tunable({3, 2, 0, 30, true}); }

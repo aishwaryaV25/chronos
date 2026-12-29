@@ -25,3 +25,8 @@ TEST(Bots, StoikovLowersPricesWhenItHoldsTooMuch) {
 TEST(Bots, PressureFollowsTheFlow) {
   EXPECT_GT(*pressure()(at(100, 0, kOne)).bid, *pressure()(at(100)).bid);
 }
+
+TEST(Bots, PatientKeepsAnOrderThatIsOneTickWrong) {
+  EXPECT_EQ(patient()(at(100)).keep_within, 1);
+  EXPECT_EQ(pressure()(at(100)).keep_within, 0);
+}
