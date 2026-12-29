@@ -1,0 +1,9 @@
+build/
+node_modules/
+dist/
+web/public/league.json
+*.log
+.next/
+.vercel
+.env*
+!.env.example
