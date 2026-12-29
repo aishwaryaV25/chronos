@@ -18,8 +18,21 @@ export function KeepFresh({ waiting }: { waiting: number }) {
 export function Leave() {
   const router = useRouter();
   const [sure, setSure] = useState(false);
+  const [error, setError] = useState('');
+  async function remove() {
+    setError('');
+    try {
+      await call('/api/league', 'DELETE');
+      router.refresh();
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
   if (!sure) return <button className="link" onClick={() => setSure(true)}>remove</button>;
-  return <button className="link" onClick={async () => { await call('/api/league', 'DELETE'); router.refresh(); }}>remove it for good?</button>;
+  return <>
+    <button className="link" onClick={remove}>remove it for good?</button>
+    {error && <small className="error" role="alert"> {error}</small>}
+  </>;
 }
 
 type Last = { day: string; first: number; salt: string; commitment: string; name: string; bot: Bot; average: number };

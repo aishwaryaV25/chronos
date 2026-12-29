@@ -2,7 +2,7 @@
 
 Build a trading bot, race it against five others, and find out exactly why it won or lost.
 
-**[Play it here](https://SITE)**
+**[Play it here](https://chronos-arena.vercel.app)**
 
 ## Write a bot
 
