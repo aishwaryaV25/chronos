@@ -15,3 +15,28 @@ TEST(Book, KeepsBestPriceFirstAndOldestFirst) {
   EXPECT_EQ(line[0].id, a);
   EXPECT_EQ(line[1].id, b);
 }
+
+TEST(Book, SweepsSeveralPricesAndLeavesTheRestWaiting) {
+  Book book;
+  std::vector<Trade> trades;
+  book.add(1, Side::Sell, Kind::Limit, 101, 10, trades);
+  book.add(1, Side::Sell, Kind::Limit, 102, 10, trades);
+  book.add(1, Side::Sell, Kind::Limit, 105, 10, trades);
+
+  book.add(2, Side::Buy, Kind::Limit, 103, 30, trades);
+  ASSERT_EQ(trades.size(), 2u);
+  EXPECT_EQ(trades[0].price, 101);
+  EXPECT_EQ(trades[1].price, 102);
+  EXPECT_EQ(book.best_bid(), 103);                // 10 shares left, now waiting
+  EXPECT_EQ(book.waiting(Side::Buy)[0].left, 10);
+  EXPECT_EQ(book.best_ask(), 105);
+}
+
+TEST(Book, MarketOrderDropsWhatItCannotTrade) {
+  Book book;
+  std::vector<Trade> trades;
+  book.add(1, Side::Sell, Kind::Limit, 101, 10, trades);
+  book.add(2, Side::Buy, Kind::Market, 0, 25, trades);
+  ASSERT_EQ(trades.size(), 1u);
+  EXPECT_FALSE(book.best_bid().has_value());
+}

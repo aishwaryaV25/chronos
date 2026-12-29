@@ -56,7 +56,25 @@ class Book {
   }
 
   template <class Levels>
-  void match(Order&, Kind, Levels&, std::vector<Trade>&) {}   // step 10 fills this in
+  void match(Order& in, Kind kind, Levels& levels, std::vector<Trade>& out) {
+    while (in.left > 0 && !levels.empty()) {
+      auto level = levels.begin();                // best price on the other side
+      const Tick price = level->first;
+      const bool ok = kind == Kind::Market ||
+          (in.side == Side::Buy ? price <= in.price : price >= in.price);
+      if (!ok) return;
+      Order& oldest = level->second.front();
+      const Qty q = std::min(in.left, oldest.left);
+      out.push_back({in.id, oldest.id, in.owner, oldest.owner, in.side, price, q});
+      in.left -= q;
+      oldest.left -= q;
+      if (oldest.left == 0) {
+        index_.erase(oldest.id);
+        level->second.pop_front();
+        if (level->second.empty()) levels.erase(level);
+      }
+    }
+  }
 
   std::map<Tick, Queue, std::greater<>> bids_;    // highest price first
   std::map<Tick, Queue> asks_;                    // lowest price first
