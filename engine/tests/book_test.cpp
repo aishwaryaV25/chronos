@@ -40,3 +40,23 @@ TEST(Book, MarketOrderDropsWhatItCannotTrade) {
   ASSERT_EQ(trades.size(), 1u);
   EXPECT_FALSE(book.best_bid().has_value());
 }
+
+TEST(Book, CancelRemovesTheOrderOnce) {
+  Book book;
+  std::vector<Trade> trades;
+  const OrderId id = book.add(1, Side::Buy, Kind::Limit, 100, 10, trades);
+  EXPECT_TRUE(book.cancel(id));
+  EXPECT_FALSE(book.cancel(id));
+  EXPECT_FALSE(book.best_bid().has_value());
+}
+
+TEST(Book, OnlyASmallerSizeKeepsItsPlace) {
+  Book book;
+  std::vector<Trade> trades;
+  const OrderId a = book.add(1, Side::Buy, Kind::Limit, 100, 10, trades);
+  const OrderId b = book.add(2, Side::Buy, Kind::Limit, 100, 10, trades);
+  book.change(a, 100, 5, trades);
+  EXPECT_EQ(book.waiting(Side::Buy)[0].id, a);    // smaller: still first
+  book.change(a, 100, 20, trades);
+  EXPECT_EQ(book.waiting(Side::Buy)[0].id, b);    // bigger: sent to the back
+}

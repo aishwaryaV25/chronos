@@ -16,6 +16,29 @@ class Book {
     return in.id;
   }
 
+  bool cancel(OrderId id) {
+    auto found = index_.find(id);
+    if (found == index_.end()) return false;
+    remove(found);
+    return true;
+  }
+
+  bool change(OrderId id, Tick price, Qty qty, std::vector<Trade>& out) {
+    auto found = index_.find(id);
+    if (found == index_.end() || qty <= 0) return false;
+    Order& now = *found->second.it;
+    if (price == now.price && qty <= now.left) {   // smaller: keep the place in line
+      now.left = qty;
+      return true;
+    }
+    Order moved = now;                             // anything else: go to the back
+    remove(found);
+    moved.price = price;
+    moved.left = qty;
+    place(moved, Kind::Limit, out);
+    return true;
+  }
+
   std::optional<Tick> best_bid() const {
     if (bids_.empty()) return std::nullopt;
     return bids_.begin()->first;
@@ -74,6 +97,20 @@ class Book {
         if (level->second.empty()) levels.erase(level);
       }
     }
+  }
+
+  void remove(Index::iterator found) {
+    const Spot spot = found->second;
+    const Tick price = spot.it->price;
+    index_.erase(found);
+    if (spot.side == Side::Buy) take_out(bids_, price, spot.it);
+    else                        take_out(asks_, price, spot.it);
+  }
+  template <class Levels>
+  static void take_out(Levels& levels, Tick price, Queue::iterator it) {
+    auto level = levels.find(price);
+    level->second.erase(it);
+    if (level->second.empty()) levels.erase(level);
   }
 
   std::map<Tick, Queue, std::greater<>> bids_;    // highest price first
