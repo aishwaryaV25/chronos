@@ -30,3 +30,23 @@ TEST(Bots, PatientKeepsAnOrderThatIsOneTickWrong) {
   EXPECT_EQ(patient()(at(100)).keep_within, 1);
   EXPECT_EQ(pressure()(at(100)).keep_within, 0);
 }
+
+TEST(Bots, RacerBuysOnlyWhenAPriceIsOld) {
+  View v = at(100);
+  v.best_ask = 99;
+  EXPECT_FALSE(racer(v).take.has_value());
+  v.best_ask = 96;
+  EXPECT_EQ(racer(v).take, Side::Buy);
+}
+
+TEST(Bots, SpeedPaysAndIgnoringRiskDoesNot) {
+  double steady_points = 0, racer_points = 0;
+  for (int seed = 1; seed <= 200; ++seed) {
+    Match m(seed, table(tunable(Settings{})));
+    m.finish();
+    steady_points += m.points(2);
+    racer_points += m.points(6);
+  }
+  EXPECT_GT(racer_points / 200, 20);
+  EXPECT_LT(steady_points / 200, 10);
+}

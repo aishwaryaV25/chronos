@@ -50,3 +50,25 @@ inline Brain pressure() { return tunable({3, 2, 2, 30, false}, 0); }
 
 // 4. Patient: keeps its place in the queue.
 inline Brain patient() { return tunable({3, 2, 0, 30, true}); }
+
+// 5. Racer: takes old prices before their owners can move them.
+inline Reply racer(const View& v) {
+  Reply r;
+  if (v.best_ask && *v.best_ask * kOne < v.fair - 640 && v.position < Match::kStop) {
+    r.take = Side::Buy;  r.take_price = floor_tick(v.fair - 2 * kOne); r.size = 60;
+  } else if (v.best_bid && *v.best_bid * kOne > v.fair + 640 && v.position > -Match::kStop) {
+    r.take = Side::Sell; r.take_price = ceil_tick(v.fair + 2 * kOne);  r.size = 60;
+  } else if (std::abs(v.position) >= 60 && v.step % 5 == 0) {   // slowly get back to zero
+    const bool sell = v.position > 0;
+    r.take = sell ? Side::Sell : Side::Buy;
+    r.take_price = sell ? ceil_tick(v.fair - 384) : floor_tick(v.fair + 384);
+    r.size = 30;
+  }
+  return r;
+}
+
+// Seat 1 is the visitor. Give it no brain to move it by hand.
+inline std::vector<Player> table(Brain visitor) {
+  return {{"You", 2, std::move(visitor)}, {"Steady", 2, steady}, {"Stoikov", 2, stoikov},
+          {"Pressure", 2, pressure()},    {"Patient", 2, patient()}, {"Racer", 1, racer}};
+}
