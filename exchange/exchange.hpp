@@ -62,6 +62,8 @@ class Exchange {
       if (record::unpack(log, later, c))
         throw std::runtime_error("The log is damaged at record " + std::to_string(good));
     if (good * record::kSize != log.size()) disk_.cut(good * record::kSize);
+    // Records found here may still be only in the system's memory. Save before confirming them.
+    if (!disk_.sync()) throw std::runtime_error("The disk failed. Stop now.");
     written_ = confirmed_ = good;
   }
 

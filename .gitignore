@@ -1,9 +1,8 @@
 build/
 node_modules/
-dist/
-web/public/league.json
-*.log
 .next/
+*.log
+*.tsbuildinfo
 .vercel
 .env*
 !.env.example

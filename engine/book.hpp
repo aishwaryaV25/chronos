@@ -72,7 +72,7 @@ class Book {
   void place(Order& in, Kind kind, std::vector<Trade>& out) {
     if (in.side == Side::Buy) match(in, kind, asks_, out);
     else                      match(in, kind, bids_, out);
-    if (in.left == 0 || kind == Kind::Market) return;
+    if (in.left <= 0 || kind == Kind::Market) return;
     Queue& queue = in.side == Side::Buy ? bids_[in.price] : asks_[in.price];
     queue.push_back(in);
     index_[in.id] = {in.side, std::prev(queue.end())};

@@ -1,0 +1,10 @@
+import { asCode, START } from '../src/bot';
+import createChronos from '../src/engine/chronos.js';
+import { whatIf } from '../src/reruns';
+import { playMany } from '../src/runner';
+const e = await createChronos();
+const time = async (name: string, f: () => unknown) => { const t = performance.now(); await f(); console.log(name, Math.round(performance.now() - t), 'ms'); };
+await time('100 markets, settings bot', () => playMany(e, 1, 100, { kind: 'settings', settings: START }));
+await time('100 markets, code bot', () => playMany(e, 1, 100, { kind: 'code', source: asCode(START) }));
+await time('100 markets, worst legal code bot', () => playMany(e, 1, 3, { kind: 'code', source: 'function onStep(m){let s=0;for(let i=0;i<30000;i++)s+=i;return {bid:Math.floor(m.fair)-2,ask:Math.ceil(m.fair)+2}}' }));
+await time('all what-ifs', () => [...whatIf(e, 17, START)]);

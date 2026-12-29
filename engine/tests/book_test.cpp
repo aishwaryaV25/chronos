@@ -70,3 +70,14 @@ TEST(Book, NobodyTradesWithThemselves) {
   EXPECT_EQ(book.best_ask(), 100);                // the waiting order stays
   EXPECT_FALSE(book.best_bid().has_value());      // the new one is dropped
 }
+
+TEST(Book, AnOrderNeedsAtLeastOneShare) {
+  for (const Qty qty : {Qty(0), Qty(-5)}) {
+    Book book;
+    std::vector<Trade> trades;
+    book.add(1, Side::Sell, Kind::Limit, 100, qty, trades);
+    EXPECT_FALSE(book.best_ask().has_value());
+    book.add(2, Side::Buy, Kind::Limit, 100, 10, trades);
+    EXPECT_TRUE(trades.empty());
+  }
+}

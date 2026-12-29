@@ -1,5 +1,6 @@
 {
   "name": "chronos-web",
+  "type": "module",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -10,7 +11,8 @@
     "test": "tsx --test tests/*.test.ts",
     "attack": "tsx tools/attack.ts",
     "migrate": "tsx --env-file=.env.local tools/migrate.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "same": "tsx tools/same.ts"
   },
   "dependencies": {
     "@codemirror/lang-javascript": "^6.2.5",

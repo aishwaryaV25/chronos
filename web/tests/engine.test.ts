@@ -1,0 +1,68 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { asCode, botKey, cleanBot, START } from '../src/bot';
+import createChronos from '../src/engine/chronos.js';
+import { changes, whatIf, winsNeeded, type Row } from '../src/reruns';
+import { playMany, playMatch } from '../src/runner';
+import { fromHash, toHash } from '../src/share';
+
+const engine = await createChronos();
+const bot = { kind: 'settings' as const, settings: START };
+
+test('market 17 matches the native engine', async () => {
+  const r = await playMatch(engine, 17, bot);
+  assert.equal(r.fingerprint, '3e1754de9149e14b');
+  assert.equal(r.points[0].toFixed(1), '-101.6');
+  assert.equal(r.place, 6);
+});
+test('keeping the tape does not change the match', async () => {
+  for (let seed = 1; seed <= 20; seed++) {
+    const a = await playMatch(engine, seed, bot), b = await playMatch(engine, seed, bot, { tape: true });
+    assert.equal(a.fingerprint, b.fingerprint);
+    assert.equal(b.tape!.starts.length, 600);
+  }
+});
+test('the tape rebuilds your points at every step, and no book is ever crossed', async () => {
+  const { tape, curves } = await playMatch(engine, 17, bot, { tape: true });
+  const { fair, fills, orders, starts } = tape!;
+  let cash = 0, held = 0, f = 0;
+  for (let step = 1; step <= 600; step++) {
+    for (; f < fills.length && fills[f] < step; f += 5) {
+      held += fills[f + 1] * fills[f + 2];
+      cash -= fills[f + 1] * fills[f + 2] * fills[f + 3];
+    }
+    assert.ok(Math.abs((cash + held * fair[step]) / 100 - curves[0][step]) < 1e-6, `step ${step}`);
+    let bid = -Infinity, ask = Infinity;
+    for (let i = starts[step - 1]; i < (starts[step] ?? orders.length); i += 4)
+      if (orders[i] === 0) bid = Math.max(bid, orders[i + 1]); else ask = Math.min(ask, orders[i + 1]);
+    assert.ok(bid < ask);
+  }
+});
+test('the luck check from the guide: +70 is luck, +62 holds up', () => {
+  const rows = [...whatIf(engine, 17, START)].filter((r): r is Row => r !== null);
+  assert.equal(rows.length, changes(START).length);
+  const find = (gain: number) => rows.find((r) => Math.round(r.gain) === gain);
+  assert.equal(find(70)?.holds, false);
+  assert.equal(find(62)?.holds, true);
+  assert.equal(winsNeeded(engine, 9), 119);
+});
+test('a code bot plays the same match every time', async () => {
+  const code = { kind: 'code' as const, source: asCode({ ...START, push: 4 }) };
+  const a = await playMatch(engine, 17, code), b = await playMatch(engine, 17, code);
+  assert.equal(a.fingerprint, b.fingerprint);
+  assert.deepEqual(await playMany(engine, 17, 1, code), [a.points[0]]);
+});
+test('a slow bot is stopped by the deadline', async () => {
+  await assert.rejects(playMany(engine, 1, 5, { kind: 'code', source: asCode(START) }, Date.now() - 1), /too slow/);
+});
+test('links survive a round trip, and broken ones are refused', () => {
+  const shared = { seed: 17, bot: { kind: 'code' as const, source: '// é 日本\nfunction onStep() {}' }, print: 'x' };
+  assert.deepEqual(fromHash(toHash(shared)), shared);
+  assert.equal(fromHash('#m=broken'), null);
+  assert.equal(fromHash(''), null);
+  assert.equal(cleanBot({ kind: 'settings', settings: { ...START, size: 1e9 } }), null);
+  assert.equal(cleanBot({ kind: 'settings', settings: { ...START, distance: '2' } }), null);
+  assert.equal(cleanBot({ kind: 'code', source: 'x'.repeat(20_001) }), null);
+  assert.equal(cleanBot(null), null);
+  assert.equal(botKey(cleanBot({ kind: 'settings', settings: { ...START, extra: 1 } })!), botKey(bot));
+});

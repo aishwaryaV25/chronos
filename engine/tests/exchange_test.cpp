@@ -92,3 +92,17 @@ TEST(Crash, OrdersConfirmedAfterACrashSurviveTheNextRestart) {
     ASSERT_EQ(third.fingerprint(), before) << "seed " << seed;
   }
 }
+
+// A restart may find records that were written but never confirmed. Once it counts them as
+// confirmed, they must really be on the disk.
+TEST(Crash, WhatARestartConfirmsIsReallySaved) {
+  Rng rng{1};
+  FakeDisk disk;
+  { Exchange first(disk); first.submit(random_command(rng, 0)); }   // the program dies, the power stays on
+  std::size_t confirmed = 0;
+  { Exchange second(disk); confirmed = second.confirmed(); }
+  EXPECT_EQ(confirmed, 1u);
+  for (int i = 0; i < 20; ++i) disk.lose_power(rng);
+  Exchange third(disk);
+  EXPECT_GE(third.confirmed(), confirmed);
+}
