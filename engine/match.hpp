@@ -39,6 +39,7 @@ class Match {
   bool done() const { return step_ == kSteps; }
   int step() const { return step_; }
   const Market& market() const { return market_; }
+  const Book& book() const { return book_; }
   const std::vector<Player>& players() const { return players_; }
   const std::vector<Fill>& fills(int seat) const { return states_[seat].fills; }
   const std::vector<std::int64_t>& curve(int seat) const { return states_[seat].curve; }

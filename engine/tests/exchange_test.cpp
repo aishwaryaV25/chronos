@@ -68,3 +68,27 @@ TEST(Crash, DamageInTheMiddleStopsTheStart) {
   disk.damage(2 * record::kSize + 10);
   EXPECT_THROW(Exchange{disk}, std::runtime_error);
 }
+
+// Without cutting off the torn record, everything saved after it could never be read again.
+TEST(Crash, OrdersConfirmedAfterACrashSurviveTheNextRestart) {
+  for (std::uint64_t seed = 1; seed <= 2000; ++seed) {
+    Rng rng{seed};
+    FakeDisk disk;
+    {
+      Exchange exchange(disk);
+      for (int i = 0; i < 5; ++i) exchange.submit(random_command(rng, i));
+    }
+    disk.lose_power(rng);
+    std::size_t confirmed = 0;
+    std::uint64_t before = 0;
+    {
+      Exchange second(disk);
+      for (int i = 0; i < 5; ++i) second.submit(random_command(rng, i));
+      confirmed = second.confirm();
+      before = second.fingerprint();
+    }
+    Exchange third(disk);
+    ASSERT_EQ(third.confirmed(), confirmed) << "seed " << seed;
+    ASSERT_EQ(third.fingerprint(), before) << "seed " << seed;
+  }
+}
